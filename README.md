@@ -5,7 +5,7 @@ your screen reader (NVDA, JAWS and others, through the [Prism](https://github.co
 screen reader is running. With a braille display, what is said is shown on it too. NVDA takes such messages off
 the display after a few seconds: to keep them, set "Show messages" to "Show indefinitely" in NVDA's Braille settings.
 
-This is a test version, for the USA disc. It reads:
+It is for the USA disc. It reads:
 
 - the menus, Options and all its settings, memory card messages, the pause menu;
 - choosing a character, a weapon and a stage, with a description of each;
