@@ -229,17 +229,31 @@ namespace sc3a::tones
         return tone >= 0 && tone < Tones ? kNames[tone] : "?";
     }
 
-    float Voice::ear(int which) const
+    void Voice::grow(size_t count)
     {
+        const double in = static_cast<double>(whole) / kLoopSample / 8.0, out = in * 2.0; // an eighth of a second, and a quarter
+        for (count = std::min(count, whole); samples.size() < count;)
+        {
+            const double i = static_cast<double>(samples.size());
+            samples.push_back(static_cast<float>(going->raw() * std::min({1.0, i / in, (static_cast<double>(whole) - i) / out})));
+        }
+    }
+
+    float Voice::ear(int which)
+    {
+        if (going)
+            grow(at + 1);
         const size_t late = delay[which];
         return at >= late && at - late < samples.size() ? samples[at - late] * gain[which] : 0.0f;
     }
 
-    bool Voice::over() const { return at >= samples.size() + std::max(delay[0], delay[1]); }
+    bool Voice::over() const { return at >= (going ? whole : samples.size()) + std::max(delay[0], delay[1]); }
 
     void Voice::end(int rate)
     {
         const size_t fade = static_cast<size_t>(rate) / 100;
+        if (going)
+            grow(at + fade + 1), going.reset();
         if (at >= samples.size() || samples.size() - at <= fade)
             return;
         samples.resize(at + fade);
@@ -255,11 +269,10 @@ namespace sc3a::tones
         Voice v;
         if (goesOn(tone))
         {
-            Loop loop(tone, rate);
-            loop.aim(place, 1.0f);
-            const size_t count = static_cast<size_t>(kLoopSample * rate), in = static_cast<size_t>(rate) / 8, out = static_cast<size_t>(rate) / 4;
-            for (size_t i = 0; i < count; ++i)
-                v.samples.push_back(loop.raw() * std::min({1.0f, static_cast<float>(i) / static_cast<float>(in), static_cast<float>(count - i) / static_cast<float>(out)}));
+            v.going.emplace(tone, rate);
+            v.going->aim(place, 1.0f);
+            v.whole = static_cast<size_t>(kLoopSample * rate);
+            v.samples.reserve(v.whole);
             v.sample = true;
         }
         // The samples read faster to sound higher, slower to sound lower.
@@ -279,35 +292,225 @@ namespace sc3a::tones
         return v;
     }
 
-    Loop::Loop(int tone, int rate) : m_tone(tone), m_rate(std::max(rate, 8000)), m_dice(tone == Wall ? 88172645u : 2463534242u) {}
+    namespace
+    {
+        constexpr int kEvery = 32; // samples: how often what changes slowly is calculated
+
+        // The wind. Its loudness tells the distance and its pitch the depth, so both keep within narrow limits, and what varies is the texture: the
+        // loudness of each is calculated and evened out before a gust may add to it. The user chose it (2026-12-20).
+        constexpr double kWind = 520.0, kTop = 2300.0; // no layer is put over kTop: the highest pitches tire the ear
+        constexpr double kNarrow = 0.22, kWide = 0.36, kUpperWidth = 0.3;
+
+        // The power of noise about a pitch as the ear weighs it, with what lies far from its pitch, which counts for much: the ear hears the high part better.
+        double weighed(double f, double width, double rate)
+        {
+            constexpr int kSteps = 40;
+            constexpr double kStep = 7.0 / kSteps; // octaves: from three below to four above
+            double power = 0.0, at = f * std::pow(2.0, -3.0 + 0.5 * kStep);
+            for (const double up = std::pow(2.0, kStep); at < rate * 0.5 && at < f * 16.0; at *= up)
+            {
+                const double x = at / f, across = width * x, along = 1.0 - x * x, weight = ear(at);
+                power += across * across / (along * along + across * across) * weight * weight * at * kStep * std::log(2.0);
+            }
+            return power;
+        }
+
+        // The wall: two strings a little out of tune with each other, the second softer, so that they never cancel each other out.
+        constexpr double kBass = 73.42, kSecond = 0.6, kBright = 0.9, kBrighter = 1.3;
+
+        double string(double phase, double bright)
+        {
+            const double swing = bright * std::sin(phase);
+            return std::sin(phase + swing) + 0.3 * std::sin(2.0 * phase + 0.73 * swing);
+        }
+
+        // The power of a string's overtones as the ear weighs them, from the softest to the brightest it gets.
+        struct Overtones
+        {
+            static constexpr int kBrights = 5, kCount = 8;
+            double power[kBrights][kCount];
+
+            Overtones()
+            {
+                constexpr int kSteps = 64;
+                for (int b = 0; b < kBrights; ++b)
+                    for (int k = 1; k <= kCount; ++k)
+                    {
+                        double c = 0.0, s = 0.0;
+                        for (int i = 0; i < kSteps; ++i)
+                        {
+                            const double phase = 2.0 * kPi * i / kSteps, v = string(phase, kBright + (kBrighter - kBright) * b / (kBrights - 1));
+                            c += v * std::cos(k * phase) * 2.0 / kSteps, s += v * std::sin(k * phase) * 2.0 / kSteps;
+                        }
+                        power[b][k - 1] = 0.5 * (c * c + s * s) * ear(kBass * k) * ear(kBass * k);
+                    }
+            }
+
+            // Of both strings: they help or weaken each other as they come apart. That is evened out for the most part only: the beat is to be heard, but not
+            // to pass for a step towards the wall.
+            double both(double bright, double apart) const
+            {
+                const double at = std::clamp((bright - kBright) / (kBrighter - kBright), 0.0, 1.0) * (kBrights - 1);
+                const int b = std::min(static_cast<int>(at), kBrights - 2);
+                double sum = 0.0;
+                for (int k = 1; k <= kCount; ++k)
+                    sum += (power[b][k - 1] + (power[b + 1][k - 1] - power[b][k - 1]) * (at - b)) * (1.0 + kSecond * kSecond + 1.6 * kSecond * std::cos(k * apart));
+                return sum;
+            }
+        };
+
+        // The notes over the bass, like a bowl that is struck softly. Never like a cue of the fight, which begins at once and is over in an eighth of a second:
+        // these come in softly and ring on, are lower than the bells, the pings and the stances, much softer than all, and keep off C, which every attack is on.
+        constexpr double kNotes[] = {146.83, 174.61, 196.00, 220.00, 293.66, 329.63, 349.23, 392.00}; // D F G A D E F G, over the bass's D
+        constexpr double kNoteIn = 0.09, kNoteLength = 3.0, kNoteOut = 0.8, kNoteLoud = 0.054;
+        constexpr double kNoteSoonest = 1.3, kNoteLatest = 3.6; // seconds from one to the next: no more than three ring at once
+        struct Part
+        {
+            double ratio, level, decay; // decay: seconds to die away to a third
+        };
+        constexpr Part kBowl[] = {{1.0, 1.0, 0.9}, {1.007, 0.6, 0.9}, {2.71, 0.22, 0.45}, {5.1, 0.04, 0.2}};
+
+        double ease(double x) { return x >= 1.0 ? 1.0 : x <= 0.0 ? 0.0 : 0.5 - 0.5 * std::cos(kPi * x); }
+    }
+
+    Loop::Loop(int tone, int rate, uint32_t seed)
+        : m_tone(tone), m_rate(std::max(rate, 8000)), m_chance(seed != 0 ? seed : tone == Wall ? 88172645u : 2463534242u), m_noise((m_chance ^ 0x5bd1e995u) | 1u),
+          m_drifts{{2.2}, {1.6}, {3.0}, {2.0}, {0.11}}
+    {
+        if (tone == Wall)
+            m_drifts[0].seconds = 1.8, m_drifts[1].seconds = 3.0, m_drifts[2].seconds = 2.4;
+    }
 
     void Loop::aim(Place place, float level)
     {
+        if (silent())
+            m_here = false;
         m_wantedSide = std::clamp(place.side, -1.0f, 1.0f), m_wantedDepth = std::clamp(place.depth, -1.0f, 1.0f), m_wanted = std::max(0.0f, level);
         if (m_level < 1e-4f) // not heard yet: from there at once
             m_side = m_wantedSide, m_depth = m_wantedDepth, m_until = 0;
+        if (m_wanted > 0.0f && !m_here)
+            m_here = true, arrive();
     }
 
-    // Every few samples: what changes slowly.
+    double Loop::between(double low, double high) { return low + (high - low) * (dice(m_chance) * 0.5 + 0.5); }
+
+    // Another edge or wall, or the same one again: the first gust or note comes soon, as a fighter may not stay.
+    void Loop::arrive()
+    {
+        m_wait = m_tone == Wall ? between(0.4, 1.0) : between(0.5, 1.2);
+        m_gustHeight = 0.0, m_weigh = 0, m_nextOwn = 0;
+        for (Note &n : m_notes)
+            n.at = -1.0;
+        if (m_tone == Wall)
+            for (double &f : m_own)
+                f = otherNote();
+    }
+
+    double Loop::otherNote() // one that isn't among this wall's
+    {
+        for (;;)
+        {
+            const double f = kNotes[std::min(static_cast<int>(between(0.0, 8.0)), 7)];
+            if (std::find(std::begin(m_own), std::end(m_own), f) == std::end(m_own))
+                return f;
+        }
+    }
+
+    // To a new place each time, taking from half to one and a half times as long as it is told.
+    double Loop::wander(Drift &d, double passed)
+    {
+        d.at += passed;
+        if (d.at >= d.length)
+            d.from = d.to, d.to = dice(m_chance), d.at = 0.0, d.length = d.seconds * between(0.5, 1.5);
+        return d.from + (d.to - d.from) * ease(d.at / d.length);
+    }
+
+    // 0 to 1: each comes at its own time, and has its own length, height and shape.
+    double Loop::gust(double passed)
+    {
+        if (m_wait > 0.0)
+        {
+            m_wait -= passed;
+            if (m_wait > 0.0)
+                return 0.0;
+            m_gustAt = 0.0, m_gustLength = between(1.2, 3.0), m_gustHeight = between(0.4, 1.0), m_gustTop = between(0.25, 0.6);
+        }
+        m_gustAt += passed;
+        const double part = m_gustAt / m_gustLength;
+        if (part >= 1.0)
+        {
+            m_wait = between(2.5, 6.0);
+            return 0.0;
+        }
+        return m_gustHeight * ease(part < m_gustTop ? part / m_gustTop : (1.0 - part) / (1.0 - m_gustTop));
+    }
+
     void Loop::tune()
     {
-        constexpr int kEvery = 32;
-        m_until = kEvery;
-        m_time += static_cast<double>(kEvery) / m_rate;
+        m_until = kEvery - 1;
+        const double passed = static_cast<double>(kEvery) / m_rate;
         if (m_tone == RingEdge)
-        {
-            // Gusts: slow waves that never meet in the same way twice.
-            const double gust = 0.6 * std::sin(2.0 * kPi * 0.37 * m_time) + 0.4 * std::sin(2.0 * kPi * 0.91 * m_time + 1.0);
-            const double f = 520.0 * std::pow(2.0, m_depth + 0.12 * gust);
-            m_g[0] = std::tan(kPi * f / m_rate), m_g[1] = std::tan(kPi * std::min(f * kFifth * 2.0, m_rate * 0.4) / m_rate);
-            m_loud = (1.0 + 0.22 * gust) * std::sqrt(static_cast<double>(m_rate) / 48000.0) * std::sqrt(520.0 / f) * ear(520.0) / ear(f);
-        }
+            tuneWind(passed);
         else
+            tuneWall(passed);
+    }
+
+    void Loop::tuneWind(double passed)
+    {
+        const double g = gust(passed), blown = m_wait > 0.0 ? 0.0 : m_gustAt / m_gustLength;
+        const double f = kWind * std::pow(2.0, m_depth + 0.8 / 12.0 * std::clamp(0.7 * wander(m_drifts[1], passed) + 0.5 * g, -1.0, 1.0)); // under a half tone either way
+        const double width = kNarrow * std::pow(kWide / kNarrow, 0.5 + 0.5 * wander(m_drifts[2], passed)); // whistling, breathy
+        // A gust's whoosh: the upper layer alone sweeps up and down again, so that the main pitch goes on telling the depth.
+        const double above = std::min(kTop, f * (2.2 + 1.6 * std::sin(kPi * blown)));
+        m_upper = 0.15 + 0.05 * wander(m_drifts[3], passed) + 0.25 * g;
+        m_bands[0].g = std::tan(kPi * f / m_rate), m_bands[0].width = width;
+        m_bands[1].g = std::tan(kPi * above / m_rate), m_bands[1].width = kUpperWidth;
+        if (--m_weigh <= 0)
+            m_weigh = 8, m_power = weighed(f, width, m_rate) + m_upper * m_upper * weighed(above, kUpperWidth, m_rate);
+        const double loud = 1.0 + 0.12 * wander(m_drifts[0], passed) + 0.22 * g + 0.05 * (0.4 + 0.6 * g) * wander(m_drifts[4], passed);
+        m_loud = 21.0 * loud * std::sqrt(m_rate / 48000.0 / m_power);
+    }
+
+    void Loop::tuneWall(double passed)
+    {
+        static const Overtones kOvertones;
+        const double shift = std::pow(2.0, m_depth * 7.0 / 12.0), turn = 2.0 * kPi / m_rate;
+        m_step[0] = turn * kBass * shift, m_step[1] = m_step[0] * (1.009 + 0.003 * wander(m_drifts[1], passed)), m_step[2] = turn * (5.0 + 0.5 * wander(m_drifts[0], passed));
+        m_bright = 1.1 + 0.2 * wander(m_drifts[2], passed);
+        m_loud = 0.0665 / std::sqrt(kOvertones.both(m_bright, m_phase[1] - m_phase[0]) * shift);
+        m_wait -= passed;
+        if (m_wait <= 0.0)
         {
-            const double f = 73.42 * std::pow(2.0, m_depth * 7.0 / 12.0);
-            m_step[0] = 2.0 * kPi * f / m_rate, m_step[1] = 2.0 * kPi * f * 1.009 / m_rate, m_step[2] = 2.0 * kPi * 5.0 / m_rate;
-            m_loud = std::sqrt(73.42 / f);
+            Note &n = m_notes[m_nextNote];
+            m_nextNote = (m_nextNote + 1) % kRinging;
+            n = {}, n.at = 0.0, n.f = m_own[m_nextOwn];
+            double power = 0.0;
+            for (int k = 0; k < kParts; ++k)
+                n.x[k] = 1.0, power += 0.5 * std::pow(kBowl[k].level * ear(n.f * kBowl[k].ratio), 2.0);
+            n.loud = between(0.7, 1.0) * kNoteLoud / std::sqrt(power);
+            m_wait = between(kNoteSoonest, kNoteLatest);
+            // Once round, one of the four gives way to another, so that a long stay doesn't repeat either.
+            if (++m_nextOwn == kOwn)
+                m_nextOwn = 0, m_own[std::min(static_cast<int>(between(0.0, kOwn)), kOwn - 1)] = otherNote();
         }
+        for (Note &n : m_notes)
+            if (n.at >= 0.0)
+                tuneNote(n, passed, shift);
+    }
+
+    // As the bass it keeps in tune with, it is higher further into the screen.
+    void Loop::tuneNote(Note &n, double passed, double shift)
+    {
+        n.at += passed;
+        const double shape = n.loud * ease(n.at / kNoteIn) * ease((kNoteLength - n.at) / kNoteOut) / std::sqrt(shift);
+        for (int k = 0; k < kParts; ++k)
+        {
+            const double turn = 2.0 * kPi * n.f * kBowl[k].ratio * shift / m_rate;
+            n.turnX[k] = std::cos(turn), n.turnY[k] = std::sin(turn);
+            n.slope[k] = (shape * kBowl[k].level * std::exp(-n.at / kBowl[k].decay) - n.gain[k]) / kEvery;
+        }
+        if (n.at >= kNoteLength + passed) // (silent since the last time)
+            n.at = -1.0;
     }
 
     float Loop::raw()
@@ -316,26 +519,28 @@ namespace sc3a::tones
             tune();
         if (m_tone == RingEdge)
         {
-            constexpr double kWidth = 0.28, kLevel[2] = {3.4, 0.5};
-            const double in = dice(m_dice);
+            const double in = dice(m_noise);
             double out = 0.0;
-            for (int i = 0; i < 2; ++i)
+            for (Band &b : m_bands)
             {
-                const double g = m_g[i], band = (g * (in - m_two[i]) + m_one[i]) / (1.0 + g * (g + kWidth)), low = m_two[i] + g * band;
-                m_one[i] = 2.0 * band - m_one[i], m_two[i] = 2.0 * low - m_two[i];
-                out += kLevel[i] * kWidth * band;
+                const double band = (b.g * (in - b.two) + b.one) / (1.0 + b.g * (b.g + b.width)), low = b.two + b.g * band;
+                b.one = 2.0 * band - b.one, b.two = 2.0 * low - b.two;
+                out += (&b == m_bands ? 1.0 : m_upper) * b.width * band;
             }
-            return static_cast<float>(0.42 * std::tanh(out * m_loud)); // under the attacks, as it goes on
-        }
-        double out = 0.0;
-        for (int i = 0; i < 2; ++i) // two strings a little out of tune with each other
-        {
-            out += std::sin(m_phase[i] + 1.1 * std::sin(m_phase[i])) + 0.3 * std::sin(2.0 * m_phase[i] + 0.8 * std::sin(m_phase[i]));
-            m_phase[i] = std::fmod(m_phase[i] + m_step[i], 2.0 * kPi);
+            return static_cast<float>(0.8 * std::tanh(out * m_loud));
         }
         const double throb = 0.62 + 0.38 * std::sin(m_phase[2]);
-        m_phase[2] = std::fmod(m_phase[2] + m_step[2], 2.0 * kPi);
-        return static_cast<float>(0.3 * out * throb * m_loud);
+        double out = 0.8 * std::tanh(m_loud * throb * (string(m_phase[0], m_bright) + kSecond * string(m_phase[1], m_bright)));
+        for (int i = 0; i < 3; ++i)
+            m_phase[i] += m_step[i], m_phase[i] -= m_phase[i] >= 2.0 * kPi ? 2.0 * kPi : 0.0;
+        for (Note &n : m_notes)
+            for (int k = 0; n.at >= 0.0 && k < kParts; ++k)
+            {
+                const double x = n.x[k], y = n.y[k];
+                out += n.gain[k] * y, n.gain[k] += n.slope[k];
+                n.x[k] = x * n.turnX[k] - y * n.turnY[k], n.y[k] = x * n.turnY[k] + y * n.turnX[k];
+            }
+        return static_cast<float>(out);
     }
 
     void Loop::next(float &left, float &right)

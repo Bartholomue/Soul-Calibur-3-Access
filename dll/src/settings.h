@@ -6,7 +6,7 @@
 
 namespace sc3a::settings
 {
-    // In the order of the file's sections. All are switches (on or off) but QuickTimeHandicap and the volumes of our sounds, numbers.
+    // In the order of the file's sections. All are switches (on or off) but QuickTimeHandicap and the volumes, numbers.
     enum Option
     {
         Characters,
@@ -24,7 +24,7 @@ namespace sc3a::settings
         HealthReport,    // on: Verbose ("TAKI, 200."), off: Brief ("200")
         QuickTimeHandicap, // frames before a quick-time prompt's buttons are drawn that they are read
         UiSounds,
-        Ambience,
+        Ambience, // the volume of the stages' own sounds: 12 is the game's own
         Attacks1, // the volumes of our sounds in a fight (cues.h): "Player 1 Action Cues"
         Attacks2,
         AttackTiming,  // "Action Cue Timing": on: Active (as an attack can first hit), off: Startup (as it begins)
@@ -45,7 +45,7 @@ namespace sc3a::settings
     // Reads the file in this folder (its last slash included); what is missing or not understood is the default.
     void load(const std::string &folder);
 
-    // Descriptions on Automatic, the interrupting, Button Help, the health with its name, the sounds, the ambience or the updates on.
+    // Descriptions on Automatic, the interrupting, Button Help, the health with its name, the sounds or the updates on.
     // By default all but the descriptions, the interrupting, Action Cue Timing and Edge Tracking are. A number is on when it isn't 0.
     bool on(Option option);
     // The option's value: 0 or 1 for a switch.

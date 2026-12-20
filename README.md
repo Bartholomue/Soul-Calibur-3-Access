@@ -195,8 +195,8 @@ the game. "Settings closed" is followed by what the game shows now. A change cou
 - Sound Effects: UI Sounds. On, this menu makes the sounds of the game's own Options menu, as loud as SE VOLUME is in the
   game's Sound Settings. Off, it makes none;
 
-  Ambience. Off, the sounds of the stages (wind, water, crowds) are silent, in fights and at the stage select. On, they
-  play as the game has them;
+  Ambience, from 0 to 15: how loud the sounds of the stages (wind, water, crowds) are, in fights and at the stage select.
+  12, as at first, is as the game has them, and 0 is off;
 
   Player 1 Action Cues and Player 1 Stance Cues (0 at first), Player 2 Action Cues, Player 2 Stance Cues, Player 1 Health
   Monitor, Player 2 Health Monitor and Player Pings (12 at first): how loud the sounds of a fight are, from 0 to 15 as the
@@ -252,6 +252,8 @@ steps away or less:
 - wind is an edge of the ring that can be fallen over. Knocked over it, a fighter is out of the ring and loses the round;
 - a low, throbbing bass is a wall. A low wall counts too, though a fighter thrown high can go over it.
 
+Neither ever sounds quite the same: the wind has gusts, and soft notes like a ringing bowl come and go over the bass, different ones each
+time. Gusts and notes tell nothing by themselves.
 Each comes from the side the edge or the wall is on, and grows louder as the fighter comes closer. It is higher when the edge is
 further into the screen than the fighter, and lower when it is nearer. In a corner you can hear both. Edge Tracking, in the settings,
 makes them follow player 2's fighter instead, to know when your opponent has their back to an edge.
@@ -285,7 +287,7 @@ The folder SC3Access\Log has two new files each time you play. Their names end w
   pressed. It also has the version of the recomp, and when the game's window came to the front
 
 Send the two of the time the problem happened. None is ever deleted: delete old ones whenever you like. Both name the version of Soulcalibur III Access (you also hear it as the game starts:
-"Soulcalibur III Access 0.9.8"). Please send these files, and say the version, with a bug report. What each version changed is
+"Soulcalibur III Access 0.9.9"). Please send these files, and say the version, with a bug report. What each version changed is
 in [the changelog](CHANGELOG.md). Problems with the game itself (graphics, sound, crashes that also happen without
 Soulcalibur III Access) belong to Soulcalibur III Recomp's own GitHub page.
 
