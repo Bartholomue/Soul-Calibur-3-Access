@@ -20,6 +20,7 @@ namespace sc3a::settings
         Surroundings, // Chronicles' map
         Gallery,      // the Museum's Art Gallery
         ButtonsInterrupt,
+        ButtonHelp,      // the buttons a screen shows (buttons.h)
         HealthReport,    // on: Verbose ("TAKI, 200."), off: Brief ("200")
         QuickTimeHandicap, // frames before a quick-time prompt's buttons are drawn that they are read
         UiSounds,
@@ -44,7 +45,7 @@ namespace sc3a::settings
     // Reads the file in this folder (its last slash included); what is missing or not understood is the default.
     void load(const std::string &folder);
 
-    // Descriptions on Automatic, the interrupting, the health with its name, the sounds, the ambience or the updates on.
+    // Descriptions on Automatic, the interrupting, Button Help, the health with its name, the sounds, the ambience or the updates on.
     // By default all but the descriptions, the interrupting, Action Cue Timing and Edge Tracking are. A number is on when it isn't 0.
     bool on(Option option);
     // The option's value: 0 or 1 for a switch.

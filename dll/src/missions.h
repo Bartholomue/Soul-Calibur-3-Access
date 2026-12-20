@@ -7,6 +7,8 @@
 
 namespace sc3a::missions
 {
+    constexpr uint32_t kScene = 47;
+
     struct State
     {
         bool on = false;        // the state was found

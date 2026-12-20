@@ -69,7 +69,7 @@ menu reads its name first ("Sound Settings. SPEAKER TYPE: STEREO").
 
 Choosing a character says "Empty slot" on a panel with nobody in it. After the character comes the weapon: Left and
 Right change it, and it is read ("Onslaught 2P"). A character's first two weapons, 1P and 2P, only look different.
-L1 and R1 change a character's costume, and the variation of a few stages ("STAGE VARIATION" is read on those).
+L1 and R1 change a character's costume, and the variation of a few stages ("L1 or R1: STAGE VARIATION" is read on those).
 
 Press G or R3 to hear what the game shows only as a picture: what a character looks like in that costume, a weapon's
 special effects ("Health recovers gradually. Some attacks become Counters.") and its shape, the place you fight in. This
@@ -185,6 +185,9 @@ the game. "Settings closed" is followed by what the game shows now. A change cou
 - Verbosity: Buttons Interrupt Speech. Off lets speech finish unless something new is read. On stops it whenever you press
   a button;
 
+  Button Help. On, as at first, the buttons that a screen shows are read once, after the rest ("L1 or R1: Change Costume").
+  Those that only move, confirm or go back are left out. Off, none are read;
+
   Health Report. Verbose says the fighter's name with their health ("TAKI, 200."), Brief the number alone ("200");
 
   Quick Time Handicap, from 0 to 8 frames, 0 at first: how long before the buttons of a quick-time event appear they are read.
@@ -222,8 +225,8 @@ settings, plays each of them.
 Attacks (Player 2 Action Cues; Player 1 Action Cues for your own, off at first):
 
 - the note is the height: high for a high attack, middle for a mid, low for a low;
-- the sound is the kind: one soft note for a horizontal attack, a note plucked four times quickly for a vertical one, two
-  thumps for a kick;
+- the sound is the kind: one soft note for a horizontal attack, a note plucked four times quickly for a vertical one, one thump
+  as of a drum for a kick;
 - a rising sound is a grab, and a growl is an attack that can't be guarded. A move that can be held may growl first, then
   sound as what it becomes;
 - a short rush of air is a wind-up: an attack is coming, and its own sound follows as it begins. Only some attacks have one;
@@ -282,7 +285,7 @@ The folder SC3Access\Log has two new files each time you play. Their names end w
   pressed. It also has the version of the recomp, and when the game's window came to the front
 
 Send the two of the time the problem happened. None is ever deleted: delete old ones whenever you like. Both name the version of Soulcalibur III Access (you also hear it as the game starts:
-"Soulcalibur III Access 0.9.7"). Please send these files, and say the version, with a bug report. What each version changed is
+"Soulcalibur III Access 0.9.8"). Please send these files, and say the version, with a bug report. What each version changed is
 in [the changelog](CHANGELOG.md). Problems with the game itself (graphics, sound, crashes that also happen without
 Soulcalibur III Access) belong to Soulcalibur III Recomp's own GitHub page.
 

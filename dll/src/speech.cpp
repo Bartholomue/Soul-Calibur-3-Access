@@ -306,6 +306,19 @@ namespace sc3a::speech
         log::line("SAY%s %s%s", interrupt ? "!" : "+", text.c_str(), from.c_str());
     }
 
+    bool idle()
+    {
+        const Place place = g_place != nullptr ? g_place() : Place{};
+        std::lock_guard<std::mutex> lock(g_mutex);
+        return g_heard.idle(seconds(place));
+    }
+
+    bool unheard(const std::string &text)
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        return g_heard.lost(text);
+    }
+
     void sayOnceInFront(const std::string &text, const std::string &why)
     {
         if (g_transcript != nullptr)

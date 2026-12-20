@@ -1,4 +1,5 @@
 #include "screen.h"
+#include "buttons.h"
 #include "chronicles.h"
 #include "competition.h"
 #include "creator.h"
@@ -71,6 +72,7 @@ namespace sc3a::screen
             bool hint = false; // a button hint of the bar ("Confirm", "Back"): its label starts with the button's icon
             bool icon = false;   // a picture of a button (font 1's characters 05-08, A8-B2): "A", "hold A", "right"
             bool prompt = false; // pictures alone: a button prompt to answer now (a quick-time event), said at once
+            std::vector<std::string> help;    // a hint's: "L1 or R1: Change Costume" (buttons.h)
             std::vector<std::string> buttons; // the move buttons its "$Q" icons put in its words ("A"): drawn again as font 1's pictures
         };
 
@@ -148,12 +150,18 @@ namespace sc3a::screen
                 return pad[n];
             if (n >= 18 && n <= 21) // the button bar's (USA: "$Q18$Q20/ Confirm", "$Q19$Q21/ Back")
                 return n == 18 ? "Cross" : n == 19 ? "Triangle" : n == 20 ? "Circle" : "Square";
+            if (n == 51) // (the D-pad's arrows on the bar, USA: "$Q51/ Select", "$Q53/ Change setting")
+                return "Up or Down";
+            if (n == 53)
+                return "Left or Right";
             if (n == 55)
                 return "D-pad"; // the Museum's Camera (USA)
             if (n >= 24 && n <= 49) // a move's command, as the move list draws it (the Tutorial's "{c100}")
                 return movelist::iconWords(n);
             return "button";
         }
+
+        std::string padName(int n) { return iconName(n); }
 
         // The address of the line a text call draws through "%i" (a message line: "#X#Y%i" with x and y as doubles,
         // then the line's address), or 0 when the codes before it are not ones whose arguments are known.
@@ -196,26 +204,9 @@ namespace sc3a::screen
             const std::string line = guest::text(source, kLineBytes);
             if (line.find("$Q") == std::string::npos)
                 return;
-            std::string part;
-            for (size_t i = 0; i < line.size(); ++i)
-            {
-                if (line.compare(i, 2, "$Q") == 0 && i + 2 < line.size() && std::isdigit(static_cast<unsigned char>(line[i + 2])))
-                {
-                    size_t j = i + 2;
-                    int n = 0;
-                    while (j < line.size() && std::isdigit(static_cast<unsigned char>(line[j])))
-                        n = n * 10 + (line[j++] - '0');
-                    if (j < line.size() && line[j] == '/')
-                        ++j;
-                    g_parts.push_back(part);
-                    g_icons.push_back(n);
-                    part.clear();
-                    i = j - 1;
-                }
-                else
-                    part += line[i];
-            }
-            g_parts.push_back(part);
+            buttons::Line cut = buttons::split(line);
+            g_parts.swap(cut.parts);
+            g_icons.swap(cut.icons);
         }
 
         // Before icon k of the line: pad buttons side by side are alternatives ("$Q18$Q20/": Cross or Circle); a move's
@@ -326,6 +317,9 @@ namespace sc3a::screen
 
         void endText()
         {
+            // A line of buttons ("$Q8$Q6Turn data OFF $Q19$Q21Back") is none of the screen's text: tellButtons().
+            if (buttons::Help help = buttons::read({g_parts, g_icons}, &padName); g_inText && g_textHasPiece && help.help)
+                g_textItem.hint = true, g_textItem.help = std::move(help.phrases);
             if (g_inText && g_textHasPiece && !g_icons.empty())
                 g_textItem.text += iconsAfter();
             g_parts.clear();
@@ -374,6 +368,17 @@ namespace sc3a::screen
             g_textItem.text += piece;
         }
 
+        // The line a button's label is drawn from, with the pictures' codes (USA): "$Q8/$Q6/ Change Costume". The label itself has no trace of
+        // them. From the stack of what draws it (docs/GAME.md, "The button bar").
+        std::string hintLine(const Sc3aEvent &e)
+        {
+            constexpr uint32_t kFrame = 0x8740, kCaller = 0x10, kLineSlot = 0x20, kDraws = 0x18CC80, kDrawsEnd = 0x18CE40;
+            const uint32_t caller = u32(e.sp + kFrame + kCaller), slot = u32(e.sp + kFrame - kLineSlot);
+            if (!guest::usaDisc() || caller < kDraws || caller >= kDrawsEnd || !guest::isPointer(slot) || !guest::isPointer(u32(slot)))
+                return {};
+            return guest::text(u32(slot), kLineBytes);
+        }
+
         // A labels batch of the outlined font is a line of text. A gap wider than a glyph is a space.
         void onLabels(const Sc3aEvent &e)
         {
@@ -401,6 +406,12 @@ namespace sc3a::screen
                     it.text += static_cast<char>(l.glyph + 32);
             }
             it.text = clean(it.text);
+            // (World Competition's have no cell for the icon: "$Q18$Q20/Match Start".)
+            if (const std::string line = hintLine(e); it.hint || line.compare(0, 2, "$Q") == 0)
+            {
+                it.help = buttons::read(buttons::split(line), &padName).phrases;
+                it.hint = it.hint || !it.help.empty();
+            }
             draw(it);
         }
 
@@ -1614,16 +1625,8 @@ namespace sc3a::screen
         void missionSelect(Screen &s, std::vector<Item> &texts)
         {
             static std::string last; // the mission selected
-            static std::set<std::string> hints;
             s.focus.clear(), s.focusValue.clear();
             s.list = false;
-            // "L1 Details" and "R1 Difficulty" come and go with the box: said once, as the screen opens.
-            if (g_shown.title != "MISSION SELECT")
-                hints.clear();
-            else
-                for (const Item &i : g_shown.items)
-                    if (i.text == "L1 Details" || i.text == "R1 Difficulty")
-                        hints.insert(i.text);
             std::vector<Item> numbers;
             for (const Item &i : texts)
                 if (i.text.size() <= 12 && i.text.compare(0, 8, "MISSION ") == 0 && std::isdigit(static_cast<unsigned char>(i.text[8])))
@@ -1634,7 +1637,7 @@ namespace sc3a::screen
             for (size_t k = texts.size(); k-- > 0;)
             {
                 const Item &i = texts[k];
-                bool box = i.text == "EASY" || i.text == "NORMAL" || i.text == "HARD" || hints.count(i.text) != 0;
+                bool box = i.text == "EASY" || i.text == "NORMAL" || i.text == "HARD";
                 for (const Item &n : numbers)
                 {
                     const bool named = i.y > n.y + 8.0f && i.y < n.y + 30.0f && std::fabs(i.x - n.x) <= 8.0f;
@@ -1837,19 +1840,6 @@ namespace sc3a::screen
                                            return (count && i.y > 60.0f && i.y < 220.0f) || (panelText(i) && said[side(i)]);
                                        }),
                         texts.end());
-        }
-
-        // "SELECT BUTTON: ICON DATA" (and "CLOSE") is not said: the effects are, and it opens nothing more to
-        // read. It stays on the screen a moment after the weapon is chosen, or the player goes back.
-        void dropEffectsButton(std::vector<Item> &texts)
-        {
-            static uint32_t until = 0;
-            if (g_select.on && (g_select.player[0].weapon >= 0 || g_select.player[1].weapon >= 0))
-                until = g_tick + 120;
-            if (g_tick < until)
-                texts.erase(std::remove_if(texts.begin(), texts.end(),
-                                           [](const Item &i) { return i.text.compare(0, 15, "SELECT BUTTON: ") == 0; }),
-                            texts.end());
         }
 
         // The weapon select: the weapon's name is the selection. A character's two own weapons have the
@@ -2063,13 +2053,6 @@ namespace sc3a::screen
         void shopItem(Screen &s, std::vector<Item> &texts)
         {
             s.shopItem = g_shop.item, s.shopTab = g_shop.tab;
-            const auto tabButton = [](const Item &i) { return i.kind == Kind::Text && i.font == 1 && (i.text == "L1" || i.text == "R1"); };
-            static bool buttonsTold = false; // "L1 R1" (the tabs' buttons) blinks, and was said again after every purchase: once a visit
-            static uint32_t here = 0;
-            buttonsTold = g_tick - here <= 60 && (buttonsTold || std::any_of(g_shown.items.begin(), g_shown.items.end(), tabButton));
-            here = g_tick;
-            if (buttonsTold)
-                texts.erase(std::remove_if(texts.begin(), texts.end(), tabButton), texts.end());
             static int item = -1;
             static bool asked = false; // "Is this what you're looking for?" since it was selected: described already
             if (g_shop.item != item)
@@ -2341,14 +2324,12 @@ namespace sc3a::screen
         {
             // The lines as last read. A menu opened over the page and closed doesn't make them news: only what it changed.
             static std::string last[3], skip[3];
-            static bool hinted = false; // "START BUTTON: Briefing Menu", once in a briefing
             static uint32_t arrivals = 0;
             if (arrivals != g_arrivals)
             {
                 arrivals = g_arrivals;
                 for (size_t k = 0; k < 3; ++k)
                     last[k].clear(), skip[k].clear();
-                hinted = false;
             }
             if (!page.result.empty())
                 texts.push_back(ownItem(page.result));
@@ -2356,7 +2337,6 @@ namespace sc3a::screen
             {
                 for (size_t k = 0; k < 3; ++k)
                     last[k].clear(), skip[k].clear();
-                hinted = false;
                 return;
             }
             if (page.window)
@@ -2365,8 +2345,8 @@ namespace sc3a::screen
                     skip[k] = last[k];
                 return;
             }
-            const std::string lines[3] = {page.panel, page.selected, hinted ? std::string() : page.start};
-            for (size_t k = 0; k < 3; ++k)
+            const std::string lines[2] = {page.panel, page.selected};
+            for (size_t k = 0; k < 2; ++k)
             {
                 if (lines[k].empty())
                     continue;
@@ -2374,7 +2354,6 @@ namespace sc3a::screen
                 {
                     skip[k].clear();
                     texts.push_back(ownItem(lines[k] + (lines[k].back() == '.' ? "" : "."), static_cast<int>(k)));
-                    hinted = hinted || (k == 2 && g_shown.keys.count(key(texts.back())) != 0);
                 }
                 last[k] = lines[k];
             }
@@ -2633,8 +2612,8 @@ namespace sc3a::screen
             }
             if (s.title == "MISSION SELECT")
                 missionSelect(s, texts);
-            else // (its hints stay a moment longer than its title)
-                texts.erase(std::remove_if(texts.begin(), texts.end(), [](const Item &i) { return i.text == "L1 Details" || i.text == "R1 Difficulty"; }), texts.end());
+            else if (g_scene == missions::kScene) // the box's difficulty, drawn before the title and after it
+                texts.erase(std::remove_if(texts.begin(), texts.end(), [](const Item &i) { return i.text == "EASY" || i.text == "NORMAL" || i.text == "HARD"; }), texts.end());
             if (g_select.on)
                 weaponSelect(s, texts);
             if (g_scene == kSelectScene && !choosing())
@@ -2649,7 +2628,6 @@ namespace sc3a::screen
                                        (i.text.size() <= 6 && i.text.compare(0, 3, "LV.") == 0);
                             }),
                             texts.end());
-            dropEffectsButton(texts);
             s.items = texts;
             for (const Item &i : texts)
                 s.keys.insert(key(i));
@@ -2687,6 +2665,9 @@ namespace sc3a::screen
         uint32_t g_closed = 0;   // when our settings menu last closed
         bool g_soft = false;     // since then the player has pressed nothing
 
+        uint32_t g_spoke = 0;    // when speak() last said something
+        uint32_t g_pressed = 0;  // when a button was last pressed, by either player
+
         uint32_t g_promptTick = 0; // when a quick-time prompt was last on the screen, or about to be
         bool g_prompted = false;   // one has been
         uint32_t g_warnTick = 0;   // when the last warning of Chronicles' map was said, 0 for none
@@ -2699,8 +2680,10 @@ namespace sc3a::screen
         // why: the rule that says it, for the log.
         void speak(const std::string &text, bool interrupt, const std::string &why)
         {
-            if (!keys::menuOpen())
-                speech::say(text, interrupt && !(g_soft && g_tick - g_closed < 90) && !urgent(), why);
+            if (keys::menuOpen())
+                return;
+            speech::say(text, interrupt && !(g_soft && g_tick - g_closed < 90) && !urgent(), why);
+            g_spoke = g_tick;
         }
 
         // The lines of the focus's list, by y: the rows of its font in its column (menus at one left edge, gaps and
@@ -3098,8 +3081,7 @@ namespace sc3a::screen
                 g_turned = g_tick;
                 g_lastRest.clear();
                 for (auto it = g_said.begin(); it != g_said.end();)
-                    it = it->first.compare(0, 3, "L1 ") == 0 || it->first.compare(0, 3, "R1 ") == 0 || // ("L1 Details": a hint)
-                                 std::any_of(g_shown.items.begin(), g_shown.items.end(), [&](const Item &i) { return i.text == it->first; })
+                    it = std::any_of(g_shown.items.begin(), g_shown.items.end(), [&](const Item &i) { return i.text == it->first; })
                              ? std::next(it)
                              : g_said.erase(it);
             }
@@ -3443,6 +3425,7 @@ namespace sc3a::screen
                 {
                 case keys::What::Press:
                     g_soft = false;
+                    g_pressed = g_tick;
                     g_ask[e.player].on = false;
                     if (settings::on(settings::ButtonsInterrupt) && !urgent())
                         speech::silence();
@@ -3605,6 +3588,59 @@ namespace sc3a::screen
                         g_shouted[i.text] = g_frame;
         }
 
+        // The buttons this frame shows. Those of the text renderer are taken out: they are no text of the screen. The labels' stay, marked.
+        std::vector<std::string> takeButtons(std::vector<Item> &drawn)
+        {
+            std::vector<const Item *> bar;
+            for (Item &i : drawn)
+            {
+                // A stage's own news rather than the page's help: said with each stage that has one, its buttons too if they are wanted.
+                constexpr const char *kVariation = "STAGE VARIATION";
+                if (i.hint && i.help.size() == 1 && i.help[0].find(kVariation) != std::string::npos)
+                {
+                    i.text = settings::on(settings::ButtonHelp) ? i.help[0] : kVariation;
+                    i.hint = false, i.help.clear();
+                }
+                if (const std::string words = buttons::written(i.text); !words.empty())
+                    i.hint = true, i.help = {words};
+                if (i.hint && !black(i.rgba))
+                    bar.push_back(&i);
+            }
+            std::stable_sort(bar.begin(), bar.end(), [](const Item *a, const Item *b) { return std::fabs(a->y - b->y) > 4.0f ? a->y < b->y : a->x < b->x; });
+            std::vector<std::string> out;
+            for (const Item *i : bar)
+                for (const std::string &p : i->help)
+                    if (std::find(out.begin(), out.end(), p) == out.end())
+                        out.push_back(p);
+            drawn.erase(std::remove_if(drawn.begin(), drawn.end(), [](const Item &i) { return i.hint && i.kind == Kind::Text; }), drawn.end());
+            return out;
+        }
+
+        // Button Help: the buttons shown, once on a page, behind what else it says (buttons.h).
+        void tellButtons(std::vector<std::string> help)
+        {
+            help.erase(std::remove_if(help.begin(), help.end(), buttons::universal), help.end());
+            static buttons::Teller teller;
+            static std::string last;
+            if (!settings::on(settings::ButtonHelp))
+                return teller.forget();
+            static uint32_t menuAt = 0; // our menu's last frame: "Settings closed" and the screen are still to be said
+            if (keys::menuOpen())
+            {
+                menuAt = g_tick;
+                return;
+            }
+            if (!last.empty() && speech::unheard(last))
+                teller.unheard(), last.clear();
+            const std::string page = std::to_string(g_scene) + " " + std::to_string(g_arrivals) +
+                                     (g_scene == kShopScene ? std::to_string(static_cast<int>(g_shop.counter)) : "");
+            const std::string words = teller.frame(help, {g_tick, page, std::max(g_spoke, menuAt), g_pressed, speech::idle(), g_scene != kFightScene});
+            if (words.empty())
+                return;
+            speech::say(words, false, "buttons");
+            last = words;
+        }
+
         void frameEnd()
         {
             endText();
@@ -3628,12 +3664,21 @@ namespace sc3a::screen
                     g_shown.keys.clear();
                 details = g_missions.details;
             }
+            const std::vector<std::string> bar = takeButtons(g_drawing);
+            // Told as this function ends, wherever it does: behind all that this frame says, and once its press is known.
+            const struct AtEnd
+            {
+                const std::vector<std::string> &bar;
+                ~AtEnd() { tellButtons(bar); }
+            } atEnd{bar};
             Screen now = build(g_drawing);
             g_drawing.clear();
             notePad();
             if (!keys::menuOpen())
                 noteUnsaid(now);
             readSelected(now);
+            if (now.items.empty() && !bar.empty())
+                g_lastFirst.clear(); // a page of its own with nothing but its buttons (the Museum's Camera): the row left is news again
             // A log line each time the frame's view of the screen changes (why something is or is not said).
             if (debugging())
             {

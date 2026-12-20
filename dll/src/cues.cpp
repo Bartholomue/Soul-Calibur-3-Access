@@ -25,7 +25,7 @@ namespace sc3a::cues
         constexpr uint32_t kWhom = 0x32, kStrikes = 0x36, kHow = 0x4E;
         constexpr uint16_t kNoMove = 0xFFFF;
         constexpr uint16_t kShared = 0x2000; // from here on: being hit, getting up and the like, with the last attack's record left
-        constexpr uint32_t kView = 0x46DA88, kMatrix = 0x448;
+        constexpr uint32_t kView = 0x469250, kMatrix = 0x448; // the fight's own view: the current one (*0x46DA88) is another in the Command List's demonstrations
         constexpr uint32_t kSure = 3; // the frame an attack is sounded at on Startup, and a wind-up: two after the press, when it is sure what it is
         constexpr float kLead = 2.0f;       // frames: sent that much before an attack can hit (the user's choice; a sound takes 42 to 56 ms to the speaker)
         constexpr uint32_t kRoundOn = 2;   // the fight's phase
@@ -50,9 +50,9 @@ namespace sc3a::cues
         };
         Fighter g_fighter[2];
 
-        uint32_t matrix() // of the game's 3D view; 0: none now
+        uint32_t matrix() // of the fight's 3D view; 0: none now
         {
-            const uint32_t view = guest::u32(kView), m = guest::isPointer(view) ? guest::u32(view + kMatrix) : 0;
+            const uint32_t m = guest::u32(kView + kMatrix);
             return guest::isPointer(m) ? m : 0;
         }
 
@@ -336,8 +336,8 @@ namespace sc3a::cues
         if (!fighter.ok)
             return {};
         tones::Place p;
-        // The side of the other they are on, as far as they are apart on the screen: the camera keeps the middle between them, but for the Command List's
-        // demonstrations, where a long lunge goes past it. Near the middle, where they mostly fight, a little further, to be told at once.
+        // The side of the other they are on, as far as they are apart on the screen: the camera keeps the middle between them, or close to it.
+        // Near the middle, where they mostly fight, a little further, to be told at once.
         const float across = other.ok ? (fighter.x - other.x) / 2.0f : fighter.x;
         p.side = std::copysign(std::pow(std::min(1.0f, std::fabs(across)), 0.6f), across);
         // How much of what is between them goes into the screen: none when they stand side by side, all of it one behind the other.
