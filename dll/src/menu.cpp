@@ -1,0 +1,326 @@
+#include "menu.h"
+#include "bindings.h"
+#include "keys.h"
+#include "settings.h"
+
+#include <iterator>
+
+namespace sc3a::menu
+{
+    namespace
+    {
+        using settings::Option;
+
+        struct Entry
+        {
+            Option option;
+            const char *name;
+            const char *off, *on; // what it does on each value; a number: on alone (of a volume, describe() adds its range)
+        };
+        // Manual's words follow "Press the context key, G, R3, to hear".
+        constexpr Entry kDescriptions[] = {
+            {settings::Characters, "Characters",
+             "what a character looks like, in the costume shown.",
+             "The description of a character is read when you move to them, in the costume shown."},
+            {settings::Costumes, "Costumes",
+             "what a character looks like after you change their costume with L1 or R1. It is the same text as for Characters.",
+             "The description is read when you change a character's costume with L1 or R1."},
+            {settings::CreatedCharacters, "Created Characters",
+             "what a character made in Character Creation looks like, put together from everything they wear. It can be long.",
+             "The description of a character made in Character Creation is read when you move to them. It is put together from "
+             "everything they wear, and can be long."},
+            {settings::Stages, "Stages",
+             "what a stage looks like.",
+             "The description of a stage is read when you move to it."},
+            {settings::Weapons, "Weapons",
+             "what a weapon looks like, after its effects. This includes the Shop, and the EQUIP page of Chronicles of the Sword.",
+             "The description of a weapon is read when you move to it, after its effects if those are read. This includes the "
+             "Shop, and the EQUIP page of Chronicles of the Sword."},
+            {settings::WeaponEffects, "Weapon Effects",
+             "what a weapon's special effects do, or that the mode has none. This includes the Shop, and the EQUIP page of "
+             "Chronicles of the Sword.",
+             "A weapon's special effects are read after its name. In a mode without effects, that is said once. This includes "
+             "the Shop, and the EQUIP page of Chronicles of the Sword."},
+            {settings::CreationItems, "Character Creation Items",
+             "what a hairstyle, face, piece of clothing or outfit looks like in the editor.",
+             "The description of a hairstyle, face, piece of clothing or outfit is read when you move to it in the editor."},
+            {settings::Gauges, "Alignment and Temperament",
+             "both of them in the editor, after the description of what is selected.",
+             "Both are read when you enter the editor, and after each item you move to in a list."},
+            {settings::Surroundings, "Map Surroundings",
+             "what is nearest to the cursor in each direction on the map of Chronicles of the Sword, or where the roads lead "
+             "while you choose a unit's destination.",
+             "On the map of Chronicles of the Sword, what is nearest in each direction is read when the cursor stops on an empty "
+             "spot, and where the roads lead each time you stop while you choose a unit's destination."},
+            {settings::Gallery, "Museum Pictures",
+             "what a picture of the Museum's Art Gallery shows, on its page or full screen.",
+             "The description of a picture of the Museum's Art Gallery is read when you move to it, and when you open it full "
+             "screen."},
+        };
+        constexpr Entry kVerbosity[] = {
+            {settings::ButtonsInterrupt, "Buttons Interrupt Speech",
+             "Speech goes on until it is finished, or until something new is read.",
+             "Pressing any button of the game stops speech, and clears what is waiting to be read. The sticks don't, and the "
+             "buttons to press in a quick-time event are still read to the end."},
+            {settings::HealthReport, "Health Report",
+             "In a match, and in its pause menu, L3 says the health of player 1's fighter and R3 that of player 2's: the number "
+             "alone.",
+             "In a match, and in its pause menu, L3 says the health of player 1's fighter and R3 that of player 2's: their name, "
+             "then the number."},
+            {settings::QuickTimeHandicap, "Quick Time Handicap", nullptr,
+             "A handicap override, unless it is 0: how many frames before the buttons of a quick-time event are drawn they are "
+             "read, from 0 to 8. More leaves more time to react, and 0 reads them as they appear. The default is 0 frames."},
+        };
+        // The same for both players: describe() puts the number in for #.
+        constexpr const char *kAttackWords =
+            "A handicap override, unless Action Cue Timing is Active: you hear an attack before it can be seen. "
+            "Each attack of player #'s fighter makes a short sound, from where the fighter is on the screen. High, middle and "
+            "low notes are high, mid and low attacks. Horizontal attacks are one soft note, vertical ones are plucked four times quickly, and kicks are two thumps. A grab "
+            "rises, an attack that can't be guarded growls, and a short rush of air is a wind-up, before an attack whose own sound follows. The note bends up at its end when the fighter is further into the screen, "
+            "and down when nearer.";
+        constexpr const char *kStanceWords =
+            "A very short falling sound when player #'s fighter crouches, and a rising one when they stand up from it, from where the fighter is. "
+            "Some attacks duck too.";
+        constexpr const char *kHealthWords =
+            "Bells tell when the health of player #'s fighter falls, from where the fighter is on the screen: one at 75 percent, two at 50, "
+            "three at 25, and a fast alarm at 5.";
+        constexpr Entry kSounds[] = {
+            {settings::UiSounds, "UI Sounds",
+             "This menu makes no sounds.",
+             "This menu makes the sounds of the game's own Options menu. They follow the game's SE VOLUME, in Sound Settings."},
+            {settings::Ambience, "Ambience",
+             "The sounds of the stages, such as wind, water and crowds, are silent, in fights and at the stage select.",
+             "The sounds of the stages, such as wind, water and crowds, play in fights and at the stage "
+             "select."},
+            {settings::Attacks1, "Player 1 Action Cues", nullptr, kAttackWords},
+            {settings::Attacks2, "Player 2 Action Cues", nullptr, kAttackWords},
+            {settings::AttackTiming, "Action Cue Timing",
+             "An attack sounds on its startup, two frames after it begins, so that a grab pressed a little unevenly isn't taken for an attack. That leaves the "
+             "most time to react, and is a handicap override: you hear it before it can be clearly seen.",
+             "An attack sounds on its first active frame, when it can hit. One that is stopped before that makes no sound."},
+            {settings::Stance1, "Player 1 Stance Cues", nullptr, kStanceWords},
+            {settings::Stance2, "Player 2 Stance Cues", nullptr, kStanceWords},
+            {settings::HealthSounds1, "Player 1 Health Monitor", nullptr, kHealthWords},
+            {settings::HealthSounds2, "Player 2 Health Monitor", nullptr, kHealthWords},
+            {settings::Pings, "Player Pings", nullptr,
+             "With the health that L3 and R3 say in a match, two notes come from where the fighter is on the screen. The second is higher "
+             "when the fighter is further into the screen than the other, and lower when nearer."},
+            {settings::RingEdge, "Ring Edge Cues", nullptr,
+             "Wind blows for as long as the fighter chosen with Edge Tracking is near an edge of the ring that can be fallen over. It comes from the side the edge is on, "
+             "grows louder as they come closer, and is higher when the edge is further into the screen than they are, and lower when it is nearer."},
+            {settings::Walls, "Wall Cues", nullptr,
+             "A low bass throbs for as long as the fighter chosen with Edge Tracking is near a wall. It comes from the side the wall is on, "
+             "grows louder as they come closer, and is higher when the wall is further into the screen than they are, and lower when it is nearer. "
+             "A low wall counts too, though a fighter thrown high can go over it."},
+            {settings::EdgePlayer, "Edge Tracking",
+             "Ring Edge Cues and Wall Cues follow player 1's fighter.",
+             "Ring Edge Cues and Wall Cues follow player 2's fighter."},
+        };
+        constexpr Entry kAdvanced[] = {
+            {settings::UpdateEngine, "Automatically update game engine",
+             "Play SC3 Access doesn't look for a newer Soulcalibur III Recomp, the PC version of the game, and never asks to update "
+             "it. This counts from the next start.",
+             "Each time it starts, Play SC3 Access looks for a newer Soulcalibur III Recomp, the PC version of the game, and asks "
+             "before it updates. This counts from the next start."},
+        };
+        // A page to hear the fight's sounds on: each plays as it is come to, in its middle form if it has three; Left plays the low form and Right
+        // the high one. Nothing is a setting here.
+        struct Form
+        {
+            const char *name;
+            tones::Place place;
+            int more; // added to the lesson's tone
+        };
+        constexpr Form kHeights[] = {{"Low", {}, tones::Low}, {"Mid", {}, tones::Mid}, {"High", {}, tones::High}};
+        constexpr Form kDepths[] = {{"Nearer", {0.0f, -1.0f}, 0}, {"Level", {}, 0}, {"Further into the screen", {0.0f, 1.0f}, 0}};
+        struct Lesson
+        {
+            const char *name;
+            int tone;
+            const Form *forms; // three; null: it has one form only
+            float side;        // where it comes from
+            Option volume;     // it is as loud as this option's sounds
+            const char *about;
+        };
+        constexpr Lesson kLessons[] = {
+            {"Horizontal Attack", tones::Horizontal, kHeights, 0.0f, settings::Attacks2,
+             "One soft note: low, middle or high, as the attack is low, mid or high. Stepping to the side doesn't avoid most horizontal attacks."},
+            {"Vertical Attack", tones::Vertical, kHeights, 0.0f, settings::Attacks2,
+             "A note plucked four times quickly: low, middle or high, as the attack is low, mid or high. Stepping to the side avoids most vertical attacks."},
+            {"Kick", tones::Kick, kHeights, 0.0f, settings::Attacks2, "Two thumps: low, middle or high, as the kick is low, mid or high."},
+            {"Grab", tones::Grab, nullptr, 0.0f, settings::Attacks2, "A rising note: a throw, with A+G or B+G."},
+            {"Unblockable Attack", tones::Unblockable, nullptr, 0.0f, settings::Attacks2,
+             "A growl: an attack that can't be guarded. A move that can be held may begin with it."},
+            {"Wind-up", tones::WindUp, nullptr, 0.0f, settings::Attacks2,
+             "A short rush of air: the fighter winds up for an attack, whose own sound follows as it begins. Only some attacks have one."},
+            {"Attack's Depth", tones::Vertical + tones::Mid, kDepths, 0.0f, settings::Attacks2,
+             "Any attack's note bends up at its end when the fighter is further into the screen than the other, and down when nearer. "
+             "Here it is a mid vertical attack, bent as far as it goes."},
+            {"Health at 75 percent", tones::Health75, nullptr, 0.0f, settings::HealthSounds2, "One bell: a fighter's health has fallen to 75 percent."},
+            {"Health at 50 percent", tones::Health50, nullptr, 0.0f, settings::HealthSounds2, "Two falling bells: a fighter's health has fallen to 50 percent."},
+            {"Health at 25 percent", tones::Health25, nullptr, 0.0f, settings::HealthSounds2, "Three falling bells: a fighter's health has fallen to 25 percent."},
+            {"Health at 5 percent", tones::Health5, nullptr, 0.0f, settings::HealthSounds2, "A fast alarm: a fighter's health has fallen to 5 percent."},
+            {"Crouching", tones::Crouch, nullptr, 0.0f, settings::Stance2, "A very short falling sound, as a fighter crouches."},
+            {"Standing Up", tones::Stand, nullptr, 0.0f, settings::Stance2, "A very short rising sound, as a fighter stands up from a crouch."},
+            {"Player 1 Ping", tones::Ping1, kDepths, -0.5f, settings::Pings,
+             "L3 in a match. The second note is higher than the first when player 1's fighter is further into the screen than the other, and lower "
+             "when nearer. Here it comes from the left."},
+            {"Player 2 Ping", tones::Ping2, kDepths, 0.5f, settings::Pings,
+             "R3 in a match. The second note is higher than the first when player 2's fighter is further into the screen than the other, and lower "
+             "when nearer. Here it comes from the right."},
+            {"Ring Edge", tones::RingEdge, kDepths, 0.0f, settings::RingEdge,
+             "Wind: an edge of the ring that can be fallen over is near. In a match it goes on for as long as it is, louder the closer it is, from the side it is on. "
+             "It is higher when the edge is further into the screen than the fighter, and lower when nearer."},
+            {"Wall", tones::Wall, kDepths, 0.0f, settings::Walls,
+             "A low, throbbing bass: a wall is near. In a match it goes on for as long as it is, louder the closer it is, from the side it is on. "
+             "It is higher when the wall is further into the screen than the fighter, and lower when nearer."},
+        };
+        struct Page
+        {
+            const char *name;
+            const Entry *entries; // null: the lessons
+            int count;
+        };
+        constexpr Page kPages[] = {
+            {"Descriptions", kDescriptions, static_cast<int>(std::size(kDescriptions))},
+            {"Verbosity", kVerbosity, static_cast<int>(std::size(kVerbosity))},
+            {"Sound Effects", kSounds, static_cast<int>(std::size(kSounds))},
+            {"Learn Sounds", nullptr, static_cast<int>(std::size(kLessons))},
+            {"Advanced", kAdvanced, static_cast<int>(std::size(kAdvanced))},
+        };
+        constexpr int kPageCount = static_cast<int>(std::size(kPages));
+
+        int g_page = 0, g_row = 0;
+        int g_form = 1; // of the lesson come to: 0 low, 1 the middle, 2 high
+
+        // Whether it is about player 2's fighter.
+        bool second(Option o) { return o == settings::Attacks2 || o == settings::Stance2 || o == settings::HealthSounds2; }
+
+        // A switch that is on or off, not a description that is Automatic or Manual.
+        bool onOff(Option option) { return option == settings::ButtonsInterrupt || option >= settings::UiSounds; }
+
+        int wrapped(int n, int count) { return ((n % count) + count) % count; }
+        const Entry &entry() { return kPages[g_page].entries[g_row]; } // not while learning()
+
+        std::string keyWords(uint32_t button)
+        {
+            const std::string words = bindings::words(button);
+            return words.empty() ? "not assigned" : words;
+        }
+
+        std::string frames(int n) { return std::to_string(n) + (n == 1 ? " frame" : " frames"); }
+
+        std::string value(const Entry &e)
+        {
+            if (settings::isNumber(e.option))
+                return settings::isVolume(e.option) ? std::to_string(settings::value(e.option)) : frames(settings::value(e.option));
+            const bool on = settings::on(e.option);
+            if (e.option == settings::HealthReport)
+                return on ? "Verbose" : "Brief";
+            if (e.option == settings::AttackTiming)
+                return on ? "Active" : "Startup";
+            if (e.option == settings::EdgePlayer)
+                return on ? "Player 2" : "Player 1";
+            return onOff(e.option) ? (on ? "On" : "Off") : on ? "Automatic" : "Manual";
+        }
+
+        std::string row()
+        {
+            if (learning())
+            {
+                const Lesson &l = kLessons[g_row];
+                return l.name + (l.forms != nullptr ? std::string(": ") + l.forms[g_form].name : std::string());
+            }
+            return std::string(entry().name) + ": " + value(entry());
+        }
+    }
+
+    bool learning() { return kPages[g_page].entries == nullptr; }
+
+    std::string open()
+    {
+        bindings::refresh();
+        g_page = g_row = 0, g_form = 1;
+        return std::string("SC3 Access Settings. ") + kPages[0].name + ". " + row();
+    }
+
+    std::string move(int step)
+    {
+        bindings::refresh();
+        g_row = wrapped(g_row + step, kPages[g_page].count), g_form = 1;
+        return row();
+    }
+
+    std::string page(int step)
+    {
+        bindings::refresh();
+        g_page = wrapped(g_page + step, kPageCount);
+        g_row = 0, g_form = 1;
+        return std::string(kPages[g_page].name) + ". " + row();
+    }
+
+    std::string change(int step)
+    {
+        if (learning())
+        {
+            g_form = step < 0 ? 0 : 2;
+            const Lesson &l = kLessons[g_row];
+            return l.forms != nullptr ? l.forms[g_form].name : std::string();
+        }
+        const Entry &e = entry();
+        if (settings::isNumber(e.option))
+            settings::set(e.option, settings::value(e.option) + step); // kept within its range: the end is said again
+        else
+            settings::set(e.option, settings::on(e.option) ? 0 : 1);
+        return value(e);
+    }
+
+    Sample sample()
+    {
+        if (learning())
+        {
+            const Lesson &l = kLessons[g_row];
+            const int volume = settings::value(l.volume); // off: to be heard here all the same
+            const Form form = l.forms != nullptr ? l.forms[g_form] : Form{};
+            return {l.tone + form.more, {l.side, form.place.depth}, volume != 0 ? volume : settings::kVolumeDefault};
+        }
+        const Option o = entry().option;
+        if (!settings::isVolume(o))
+            return {};
+        if (o == settings::RingEdge || o == settings::Walls)
+            return {o == settings::Walls ? tones::Wall : tones::RingEdge, {}, settings::value(o)};
+        // From the left for player 1 and the right for player 2, as a match begins.
+        const bool attack = o == settings::Attacks1 || o == settings::Attacks2;
+        const bool stance = o == settings::Stance1 || o == settings::Stance2;
+        const int tone = attack ? tones::Vertical + tones::Mid : stance ? tones::Crouch : o == settings::Pings ? tones::Ping1 : tones::Health75;
+        return {tone, {second(o) ? 0.5f : -0.5f, 0.0f}, settings::value(o)};
+    }
+
+    std::string describe()
+    {
+        bindings::refresh();
+        if (learning())
+            return kLessons[g_row].about;
+        const Entry &e = entry();
+        if (settings::isVolume(e.option))
+        {
+            std::string words = e.on;
+            if (const size_t at = words.find('#'); at != std::string::npos)
+                words[at] = second(e.option) ? '2' : '1';
+            return words + " A volume from 0 to 15, like the game's own; 0 is off.";
+        }
+        if (settings::on(e.option) || e.off == nullptr)
+            return e.on;
+        if (onOff(e.option) || e.option == settings::HealthReport)
+            return e.off;
+        return "Press the context key, " + keyWords(keys::kContextButton) + ", to hear " + e.off;
+    }
+
+    std::string keysInWords()
+    {
+        bindings::refresh();
+        const std::string select = bindings::words(keys::kSettingsButton);
+        return "Settings: " + (select.empty() ? std::string("not assigned") : "hold " + select) + ". Context key: " +
+               keyWords(keys::kContextButton) + ".";
+    }
+}
