@@ -37,6 +37,7 @@ namespace sc3a::settings
             {"descriptions", "map_surroundings", "manual", "automatic", 0, 1, 0},
             {"descriptions", "museum_pictures", "manual", "automatic", 0, 1, 0},
             {"verbosity", "buttons_interrupt_speech", "off", "on", 0, 1, 0},
+            {"verbosity", "button_help", "off", "on", 0, 1, 1},
             {"verbosity", "health_report", "brief", "verbose", 0, 1, 1},
             {"verbosity", "quick_time_handicap", nullptr, nullptr, 0, kQuickTimeMost, kQuickTimeDefault, "quick_time_buffer"},
             {"sound_effects", "ui_sounds", "off", "on", 0, 1, 1},

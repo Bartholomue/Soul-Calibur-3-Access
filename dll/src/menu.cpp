@@ -62,6 +62,9 @@ namespace sc3a::menu
              "Speech goes on until it is finished, or until something new is read.",
              "Pressing any button of the game stops speech, and clears what is waiting to be read. The sticks don't, and the "
              "buttons to press in a quick-time event are still read to the end."},
+            {settings::ButtonHelp, "Button Help",
+             "The buttons that a screen shows are not read.",
+             "The buttons that a screen shows are read once, after the rest."},
             {settings::HealthReport, "Health Report",
              "In a match, and in its pause menu, L3 says the health of player 1's fighter and R3 that of player 2's: the number "
              "alone.",
@@ -75,7 +78,7 @@ namespace sc3a::menu
         constexpr const char *kAttackWords =
             "A handicap override, unless Action Cue Timing is Active: you hear an attack before it can be seen. "
             "Each attack of player #'s fighter makes a short sound, from where the fighter is on the screen. High, middle and "
-            "low notes are high, mid and low attacks. Horizontal attacks are one soft note, vertical ones are plucked four times quickly, and kicks are two thumps. A grab "
+            "low notes are high, mid and low attacks. Horizontal attacks are one soft note, vertical ones are plucked four times quickly, and kicks are one thump, as of a drum. A grab "
             "rises, an attack that can't be guarded growls, and a short rush of air is a wind-up, before an attack whose own sound follows. The note bends up at its end when the fighter is further into the screen, "
             "and down when nearer.";
         constexpr const char *kStanceWords =
@@ -147,7 +150,7 @@ namespace sc3a::menu
              "One soft note: low, middle or high, as the attack is low, mid or high. Stepping to the side doesn't avoid most horizontal attacks."},
             {"Vertical Attack", tones::Vertical, kHeights, 0.0f, settings::Attacks2,
              "A note plucked four times quickly: low, middle or high, as the attack is low, mid or high. Stepping to the side avoids most vertical attacks."},
-            {"Kick", tones::Kick, kHeights, 0.0f, settings::Attacks2, "Two thumps: low, middle or high, as the kick is low, mid or high."},
+            {"Kick", tones::Kick, kHeights, 0.0f, settings::Attacks2, "One thump, as of a drum: low, middle or high, as the kick is low, mid or high."},
             {"Grab", tones::Grab, nullptr, 0.0f, settings::Attacks2, "A rising note: a throw, with A+G or B+G."},
             {"Unblockable Attack", tones::Unblockable, nullptr, 0.0f, settings::Attacks2,
              "A growl: an attack that can't be guarded. A move that can be held may begin with it."},
@@ -197,7 +200,7 @@ namespace sc3a::menu
         bool second(Option o) { return o == settings::Attacks2 || o == settings::Stance2 || o == settings::HealthSounds2; }
 
         // A switch that is on or off, not a description that is Automatic or Manual.
-        bool onOff(Option option) { return option == settings::ButtonsInterrupt || option >= settings::UiSounds; }
+        bool onOff(Option option) { return option == settings::ButtonsInterrupt || option == settings::ButtonHelp || option >= settings::UiSounds; }
 
         int wrapped(int n, int count) { return ((n % count) + count) % count; }
         const Entry &entry() { return kPages[g_page].entries[g_row]; } // not while learning()

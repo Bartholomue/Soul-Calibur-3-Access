@@ -149,8 +149,7 @@ namespace sc3a::chronicles
         {
             if (t.font == -1 && (t.text == "Unit Menu" || t.text.compare(0, 13, "START BUTTON:") == 0))
             {
-                t.taken = true;
-                page.start = "START BUTTON: Briefing Menu";
+                t.taken = true; // (its buttons: buttons.h)
             }
             // The numbers of the starting places, on the small map at the right.
             if (t.font == 1 && t.x > 340.0f && t.text.size() == 1 && t.text[0] >= '1' && t.text[0] <= '9')

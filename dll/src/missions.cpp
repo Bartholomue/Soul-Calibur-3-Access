@@ -7,7 +7,7 @@ namespace sc3a::missions
 {
     namespace
     {
-        constexpr uint32_t kScene = 47, kTask = 0x589260; // the task, by the word at +0x4C
+        constexpr uint32_t kTask = 0x589260; // the task, by the word at +0x4C
         constexpr const char *kDifficulties[] = {"EASY", "NORMAL", "HARD"};
         // The box of a mission is made the frame after a move, so for one frame there is none.
         constexpr int kNoBox = 2;

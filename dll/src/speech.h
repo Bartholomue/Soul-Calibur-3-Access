@@ -26,6 +26,9 @@ namespace sc3a::speech
     // Behind what a screen reader says of our window as it comes to the front (its title), which would cut it off: said half a second after
     // that, or after 5 seconds if it never does. At once in a transcript.
     void sayOnceInFront(const std::string &text, const std::string &why);
+    // Reckoned from the lines' lengths (heard.h): whether all has been said, and whether this line was cut off before half of it was (asked once).
+    bool idle();
+    bool unheard(const std::string &text);
     // Stops what is being said, and forgets what is waiting. (In a transcript: "-- silence".)
     void silence();
     // A line for the transcript alone, "-- text", in its place among what is said.

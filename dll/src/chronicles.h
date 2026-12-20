@@ -27,7 +27,6 @@ namespace sc3a::chronicles
         std::string selected; // "Selected units: 1/2" (the briefing)
         std::string heading;  // of the window, or of the EQUIP page: "Unit Menu", "SELECT WEAPON"
         std::string result;   // CHRONICLE RESULT: what was achieved and what wasn't, the gold and the time
-        std::string start;    // "START BUTTON: Briefing Menu"
         bool places = false;  // the page of starting places: their numbers are on the small map
         bool briefing = false; // the briefing's list of units, not the map
         bool window = false;  // a menu or a message is open over the page

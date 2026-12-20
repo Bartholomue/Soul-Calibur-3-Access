@@ -3,4 +3,4 @@
 // x.y.z: z goes up with almost every release, fixes and new screens alike; y only for a major change the user agrees
 // to (CLAUDE.md, "Versions and the changelog").
 #pragma once
-#define SC3_ACCESS_VERSION "0.9.7"
+#define SC3_ACCESS_VERSION "0.9.8"

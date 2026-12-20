@@ -12,7 +12,7 @@ namespace sc3a::tones
     {
         Horizontal = 0, // one soft note, with a breath of air
         Vertical = 3,   // plucked, four times quickly
-        Kick = 6,       // two thumps
+        Kick = 6,       // one thump, as of a drum
         Grab = 9,       // rises
         Unblockable,    // growls
         Health75,       // one bell

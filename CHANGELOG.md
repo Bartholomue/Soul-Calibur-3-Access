@@ -11,11 +11,26 @@ Unreleased; `tools/make_dist.sh` moves nothing by itself and refuses to build wh
 
 ## [Unreleased]
 
+## [0.9.8] - 2026-12-20
+
 ### Added
+- **The buttons that a screen shows are read**: "L1 or R1: Change Costume. SELECT: ICON DATA." In the menus, the character and weapon selects, Soul Arena's missions ("L1: Details. R1: Difficulty."), the Shop, the Museum,
+  Character Creation and everywhere else that has them; nothing where the screen shows none. Cross, Circle, Triangle and Square are left out where they only go on or back (Confirm, Next, Back...), and the D-pad where it only moves through a menu, as everywhere. They come last, behind descriptions too, once on each visit to a menu, and again only if a press cut them off, once you rest. **Button Help**, on the Verbosity page, turns them off. (`buttons.cpp`; the
+  pictures are no part of the labels drawn, so the line is read from the game's own text, `hintLine()`.)
 - **Soulcalibur III Access is on GitHub**: https://github.com/Bartholomue/Soul-Calibur-3-Access has the source to build it, the README, this changelog, and the zip of each version published there, under Releases.
-  For developers: `tools/github.py` puts the source there, and makes the README from the zip's.
+  For developers: `tools/make_dist.sh` publishes each version it builds, with `tools/github.py`, which makes the README there from the zip's, and then pulls the user's own clone.
+- For developers: `tools/log2pad.py` makes a pad script of what a player pressed, from their log.
+
+### Changed
+- **The sound of a kick is one thump, as of a drum.** It was two in quick succession, which sounded like two sounds rather than one. (`tones.cpp`.)
+- The stages with a variation say the buttons for it: "L1 or R1: STAGE VARIATION".
+- Buttons that were read as part of a screen's text ("L1 Details R1 Difficulty", "START BUTTON: Briefing Menu") are read as button help now, or not at all ("Cross or Circle Next"), and "SELECT: ICON DATA" at the weapon select is read again.
+- The README no longer says that this is a test version, nor that a wrong or early press in a story scene does no harm: that was incorrect.
 
 ### Fixed
+- **The Command List's demonstrations could sound from the wrong side**, such as Astaroth's Bear Tamer from the right, on stages where the fighters stand along the other axis (Ling-Sheng Su Temple Ruin). The "current" view is not the fight's
+  while a move is shown, but one that always looks the same way; the fight's own is read now. 0.9.2's fix for Ax Volcano had only hidden it. (`kView`, `cues.cpp`.)
+- The title screen could be read as "SELECT BUTTON: ICON DATA" after a reset from the weapon select.
 - The README said that a story scene's buttons are said just before they appear. Since 0.9.7 they are said as they appear, unless Quick Time Handicap is raised.
 - For developers: `sh dll/build.sh` without a recomp says what to do (unpack one, or set `RECOMP`), where it named a page that isn't on GitHub.
 

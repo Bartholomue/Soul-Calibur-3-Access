@@ -175,12 +175,11 @@ namespace sc3a::tones
                     s.note(i * 0.027, 0.026, f, f, 1.0, {2.0, 2.0 * bright, 0.0015, 3.2});
                     s.note(i * 0.027, 0.026, f * 4.0, f * 4.0, 0.22, {1.0, 0.0, 0.0015, 4.5});
                 }
-            else
-                for (const double start : {0.0, 0.05})
-                {
-                    s.note(start, 0.042, f * 1.6, f, 1.0, {1.41, 1.5 * bright, 0.0015, 2.6});
-                    s.air(start, 0.012, 1800.0, 900.0, 0.5, 0.001, 1.0);
-                }
+            else // one thump: struck, out of tune with itself and falling, where a horizontal comes in softly and stays
+            {
+                s.note(0.0, 0.09, f * 1.6, f, 1.0, {1.41, 1.5 * bright, 0.0015, 2.6});
+                s.air(0.0, 0.012, 1800.0, 900.0, 0.5, 0.001, 1.0);
+            }
             return s.done();
         }
         switch (tone)
