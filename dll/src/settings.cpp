@@ -41,7 +41,7 @@ namespace sc3a::settings
             {"verbosity", "health_report", "brief", "verbose", 0, 1, 1},
             {"verbosity", "quick_time_handicap", nullptr, nullptr, 0, kQuickTimeMost, kQuickTimeDefault, "quick_time_buffer"},
             {"sound_effects", "ui_sounds", "off", "on", 0, 1, 1},
-            {"sound_effects", "ambience", "off", "on", 0, 1, 1},
+            {"sound_effects", "ambience", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
             {"sound_effects", "player_1_action_cues", nullptr, nullptr, 0, kVolumeMost, 0, "player_1_attack_vector"},
             {"sound_effects", "player_2_action_cues", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault, "player_2_attack_vector"},
             {"sound_effects", "action_cue_timing", "startup", "active", 0, 1, 0, "attack_vector_timing"},
@@ -172,6 +172,8 @@ namespace sc3a::settings
                 scrub = scrub || old;
                 if (old && named[i])
                     known = true;
+                else if (isVolume(static_cast<Option>(i)) && (value == "on" || value == "off")) // Ambience until 0.9.8
+                    g_value[i] = value == "on" ? e.normal : 0, known = scrub = true;
                 else if (e.on == nullptr)
                     known = number(value, e, g_value[i]);
                 else if ((known = value == e.on || value == e.off))

@@ -156,8 +156,9 @@ namespace sc3a::looks
         case 0: return "LYNETTE. " + character("LYNETTE", "COSTUME 1"); // the Armor Shop
         case 1: return "HUALIN. " + character("HUALIN", "COSTUME 1");   // the Weapons Shop
         case 2: // the Items Shop
-            return "VALERIA, in a shop dress: her dark red hair to the shoulders, a dark gray dress off the shoulders with gold bands on "
-                   "the sleeves, a black choker and a white apron.";
+            return "VALERIA. A woman with dark red hair cut at the jaw, in a black dress that leaves the shoulders bare, under a white "
+                   "apron with frills. Gold bands hold her long, loose sleeves, and she wears a black choker with a small pendant. She "
+                   "leans toward you among old books and rolled-up maps.";
         }
         return {};
     }

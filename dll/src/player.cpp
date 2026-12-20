@@ -125,7 +125,7 @@ namespace sc3a::player
             {
                 if (m_loops.empty())
                     for (int i = 0; i < tones::kLoops; ++i)
-                        m_loops.emplace_back(tones::RingEdge + i, static_cast<int>(m_rate));
+                        m_loops.emplace_back(tones::RingEdge + i, static_cast<int>(m_rate), static_cast<uint32_t>(Clock::now().time_since_epoch().count()) * 2u + 1u); // (never the same match twice)
                 const Clock::time_point now = Clock::now();
                 for (size_t i = 0; i < m_loops.size(); ++i)
                     m_loops[i].aim(wanted[i].place, now - wanted[i].told > kForgotten ? 0.0f : wanted[i].level);

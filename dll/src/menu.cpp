@@ -91,10 +91,8 @@ namespace sc3a::menu
             {settings::UiSounds, "UI Sounds",
              "This menu makes no sounds.",
              "This menu makes the sounds of the game's own Options menu. They follow the game's SE VOLUME, in Sound Settings."},
-            {settings::Ambience, "Ambience",
-             "The sounds of the stages, such as wind, water and crowds, are silent, in fights and at the stage select.",
-             "The sounds of the stages, such as wind, water and crowds, play in fights and at the stage "
-             "select."},
+            {settings::Ambience, "Ambience", nullptr,
+             "How loud the sounds of the stages are, such as wind, water and crowds, in fights and at the stage select. 12 is as the game has them."},
             {settings::Attacks1, "Player 1 Action Cues", nullptr, kAttackWords},
             {settings::Attacks2, "Player 2 Action Cues", nullptr, kAttackWords},
             {settings::AttackTiming, "Action Cue Timing",
@@ -112,7 +110,7 @@ namespace sc3a::menu
              "Wind blows for as long as the fighter chosen with Edge Tracking is near an edge of the ring that can be fallen over. It comes from the side the edge is on, "
              "grows louder as they come closer, and is higher when the edge is further into the screen than they are, and lower when it is nearer."},
             {settings::Walls, "Wall Cues", nullptr,
-             "A low bass throbs for as long as the fighter chosen with Edge Tracking is near a wall. It comes from the side the wall is on, "
+             "A low bass throbs, with soft notes over it, for as long as the fighter chosen with Edge Tracking is near a wall. It comes from the side the wall is on, "
              "grows louder as they come closer, and is higher when the wall is further into the screen than they are, and lower when it is nearer. "
              "A low wall counts too, though a fighter thrown high can go over it."},
             {settings::EdgePlayer, "Edge Tracking",
@@ -175,7 +173,7 @@ namespace sc3a::menu
              "Wind: an edge of the ring that can be fallen over is near. In a match it goes on for as long as it is, louder the closer it is, from the side it is on. "
              "It is higher when the edge is further into the screen than the fighter, and lower when nearer."},
             {"Wall", tones::Wall, kDepths, 0.0f, settings::Walls,
-             "A low, throbbing bass: a wall is near. In a match it goes on for as long as it is, louder the closer it is, from the side it is on. "
+             "A low, throbbing bass, with soft notes over it: a wall is near. In a match it goes on for as long as it is, louder the closer it is, from the side it is on. "
              "It is higher when the wall is further into the screen than the fighter, and lower when nearer."},
         };
         struct Page
@@ -288,7 +286,7 @@ namespace sc3a::menu
             return {l.tone + form.more, {l.side, form.place.depth}, volume != 0 ? volume : settings::kVolumeDefault};
         }
         const Option o = entry().option;
-        if (!settings::isVolume(o))
+        if (!settings::isVolume(o) || o == settings::Ambience) // (the game's own: heard as it plays)
             return {};
         if (o == settings::RingEdge || o == settings::Walls)
             return {o == settings::Walls ? tones::Wall : tones::RingEdge, {}, settings::value(o)};

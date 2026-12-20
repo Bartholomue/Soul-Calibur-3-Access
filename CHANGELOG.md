@@ -11,6 +11,24 @@ Unreleased; `tools/make_dist.sh` moves nothing by itself and refuses to build wh
 
 ## [Unreleased]
 
+## [0.9.9] - 2026-12-20
+
+### Added
+- **The wind at the ring's edge and the bass near a wall never sound the same twice.** The wind has gusts that come at their own times, each with its own length and strength, and its texture goes slowly from airy to a little whistling. Over the wall's bass ring soft notes, like a bowl that is struck: four of its own each time a wall is come to, one after the other at uneven moments, and one of the four changes after each round. They tell nothing by themselves, and are kept from passing for an attack or a bell: low, slow to come in, long and much softer. What tells the distance, the side and the depth is as before; the bass, whose loudness rose and fell by itself every second and a half, is steadier (`tones.cpp`).
+
+### Fixed
+- For developers, three faults in the tools, none in the mod. `tools/github.py`: a name of this PC at the very end of a string in the zip went unseen (no zip handed out has one: 0.9.7 and 0.9.8 were searched again); and after
+  `README.md` was published alone, the next version would have undone a change that somebody else had made to a source on GitHub before that, without a word. `tools/log2pad.py`: L3 and R3 came out as "0001" and "0008", for which the engine
+  refuses the whole pad script; any other button without a name now stops it. `docs/REVIEW.md` has the code review that found them, and how to do one.
+
+### Changed
+- **Every description of ours is written anew**, from new pictures: the characters in both costumes, the weapons, the stages, the Art Gallery, and the items and faces of Character Creation, which the Armor Shop says too. They say more: two or three sentences instead of one short one, the most telling thing first; only plain things, such as socks, have less. Created characters, which have many parts, are said with the first sentence of each, so they are as long as before. The lists of what a ready-made outfit puts on are as they were.
+- For developers: `tools/shots.py` takes the pictures of Character Creation too (`male`, `female`, `malefaces`, `femalefaces`), and `looks_test` and `creator_test` check how long every description is.
+- **Ambience is a volume**, from 0 to 15 like the others, instead of on or off: how loud the sounds of the stages are (wind, water, crowds), in fights and at the stage select. 12, the default, is as the game has them, and 0 is off. Who had it off has it at 0 (`ambience.cpp`, `settings.cpp`). For developers: `tests/ambience_test.cpp`, `tests/explore/ruin.txt`.
+- **Learn Sounds plays the wind and the wall's bass for 3 seconds**, not 1.2, so that a gust or a note is heard. The piece is made while it plays (`tones::Voice`).
+- For developers: `CLAUDE.md` has only what every session needs, and which page to read before which work. Its other rules are in the pages of the work they are about: tests in `docs/TESTING.md` and
+  `docs/ROUTES.md`, versions in `docs/BUILDING.md`, and three new pages: `docs/GUIDELINES.md` (what the mod must always be), `docs/COMMANDS.md` and `docs/DOCUMENTING.md`.
+
 ## [0.9.8] - 2026-12-20
 
 ### Added

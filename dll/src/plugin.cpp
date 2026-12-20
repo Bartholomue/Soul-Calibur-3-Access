@@ -143,7 +143,7 @@ namespace
         {
             if (g_testing)
                 sc3a::testing::frame();
-            sc3a::ambience::frame(sc3a::settings::on(sc3a::settings::Ambience));
+            sc3a::ambience::frame(sc3a::settings::value(sc3a::settings::Ambience));
             sc3a::cues::frame(e.a[1]);
         }
         sc3a::screen::event(e);

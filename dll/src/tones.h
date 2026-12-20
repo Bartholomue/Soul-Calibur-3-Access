@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace sc3a::tones
@@ -25,7 +26,7 @@ namespace sc3a::tones
         Ping1,          // where a fighter is (L3, R3): two notes, the second telling its depth. Player 1's: pure
         Ping2,          // player 2's: hollow
         RingEdge,       // goes on: wind
-        Wall,           // goes on: a low, throbbing bass
+        Wall,           // goes on: a low, throbbing bass, and notes over it
         Tones
     };
     enum Height
@@ -36,7 +37,7 @@ namespace sc3a::tones
     };
     constexpr double kLongest = 0.125; // seconds
     constexpr int kLoops = 2;          // RingEdge and Wall
-    constexpr double kLoopSample = 1.2; // seconds of one, when our menu plays it
+    constexpr double kLoopSample = 3.0; // seconds of one, when our menu plays it: a gust or a note is in it
     constexpr bool goesOn(int tone) { return tone == RingEdge || tone == Wall; }
 
     // Its samples, one channel, within -1 to 1, all about as loud to the ear. Nothing for one that goes on.
@@ -51,6 +52,62 @@ namespace sc3a::tones
         float side = 0.0f, depth = 0.0f;
     };
 
+    // One that goes on for as long as it is wanted, made as it is played: RingEdge or Wall. Its whole pitch is higher further into the
+    // screen and lower towards the player. What it is told is come to smoothly. It never sounds the same twice (docs/READING.md): the wind
+    // has gusts and changes its texture; over the wall's steady bass ring notes, four of its own each time a wall is come to.
+    class Loop
+    {
+    public:
+        Loop(int tone, int rate, uint32_t seed = 0); // the same from the same seed (0: one of its own)
+        void aim(Place place, float level);          // level 0: silent
+        bool silent() const { return m_level < 1e-4f && m_wanted <= 0.0f; }
+        void next(float &left, float &right);
+        float raw(); // the sound alone, before its side and level
+
+    private:
+        // Wanders smoothly between -1 and 1.
+        struct Drift
+        {
+            double seconds, at = 0.0, length = 0.0, from = 0.0, to = 0.0;
+        };
+        struct Band // noise about a pitch
+        {
+            double g = 0.0, width = 1.0, one = 0.0, two = 0.0;
+        };
+        static constexpr int kParts = 4, kOwn = 4, kRinging = 3;
+        struct Note // a bowl that rings: its parts' waves, each a point going round
+        {
+            double f = 0.0, loud = 0.0, at = -1.0; // at: seconds since it was struck; below 0: none
+            double x[kParts] = {}, y[kParts] = {}, turnX[kParts] = {}, turnY[kParts] = {}, gain[kParts] = {}, slope[kParts] = {};
+        };
+
+        void arrive();
+        void tune();
+        void tuneWind(double passed);
+        void tuneWall(double passed);
+        void tuneNote(Note &note, double passed, double shift);
+        double wander(Drift &drift, double passed);
+        double gust(double passed);
+        double between(double low, double high);
+        double otherNote();
+
+        int m_tone, m_rate;
+        float m_side = 0.0f, m_depth = 0.0f, m_level = 0.0f, m_wantedSide = 0.0f, m_wantedDepth = 0.0f, m_wanted = 0.0f;
+        bool m_here = false;        // come to, and not gone since
+        uint32_t m_chance, m_noise; // what is to happen; the wind's air
+        int m_until = 0;            // samples before it is tuned again
+        double m_loud = 0.0;
+        Drift m_drifts[5];
+        // The wind: its two layers, and the gust that blows or is waited for.
+        Band m_bands[2];
+        double m_upper = 0.0, m_power = 1.0, m_wait = 0.0, m_gustAt = 0.0, m_gustLength = 1.0, m_gustHeight = 0.0, m_gustTop = 0.5;
+        int m_weigh = 0; // tunings before its loudness is calculated again
+        // The wall: its two strings and its throb; its notes.
+        double m_phase[3] = {}, m_step[3] = {}, m_bright = 1.0, m_own[kOwn] = {};
+        Note m_notes[kRinging];
+        int m_nextOwn = 0, m_nextNote = 0;
+    };
+
     // One sound as it comes from its place. The side is how loud and how late each ear hears it. The depth is heard in the pitch, never in the
     // volume, which the game's own noise would drown: higher is further into the screen. A ping's second note tells it against the first;
     // an attack bends as it ends, by much less than the octave between two heights. Health, a wind-up and a stance have no depth.
@@ -61,34 +118,15 @@ namespace sc3a::tones
         float gain[2] = {1.0f, 1.0f}; // left, right
         size_t delay[2] = {0, 0};
         bool sample = false; // a piece of one that goes on, for our menu: the next sound ends it
+        std::optional<Loop> going; // what makes that piece, as it is played: all at once would hold the player up
+        size_t whole = 0;          // and how long it will be
 
-        float ear(int which) const;
+        float ear(int which);
         bool over() const;
         void end(int rate); // soon, without a click
-    };
-    Voice placed(int tone, const std::vector<float> &samples, Place place, int rate);
-
-    // One that goes on for as long as it is wanted, made as it is played: RingEdge or Wall. Its whole pitch is higher further into the
-    // screen and lower towards the player. What it is told is come to smoothly.
-    class Loop
-    {
-    public:
-        Loop(int tone, int rate);
-        void aim(Place place, float level); // level 0: silent
-        bool silent() const { return m_level < 1e-4f && m_wanted <= 0.0f; }
-        void next(float &left, float &right);
-        float raw(); // the sound alone, before its side and level
 
     private:
-        void tune();
-
-        int m_tone, m_rate;
-        float m_side = 0.0f, m_depth = 0.0f, m_level = 0.0f, m_wantedSide = 0.0f, m_wantedDepth = 0.0f, m_wanted = 0.0f;
-        uint32_t m_dice = 1;
-        int m_until = 0; // samples before it is tuned again
-        double m_time = 0.0;
-        double m_phase[3] = {}, m_step[3] = {};         // the wall's two strings, and its throb
-        double m_one[2] = {}, m_two[2] = {};            // the wind's two filters
-        double m_g[2] = {}, m_loud = 0.0;
+        void grow(size_t count);
     };
+    Voice placed(int tone, const std::vector<float> &samples, Place place, int rate);
 }

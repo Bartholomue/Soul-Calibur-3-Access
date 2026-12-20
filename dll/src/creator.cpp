@@ -75,6 +75,13 @@ namespace sc3a::creator
             return {};
         }
 
+        // What says the most of a part: enough where many are said together.
+        std::string firstSentence(const std::string &words)
+        {
+            const size_t end = words.find(". ");
+            return end == std::string::npos ? words : words.substr(0, end + 1);
+        }
+
         bool near(float a, float b, float by) { return std::fabs(a - b) <= by; }
 
         // A name as the game has it: "---- Nothing ----" and "------------" are its ways to write that a part is bare.
@@ -862,11 +869,11 @@ namespace sc3a::creator
                 for (const PartNumber &p : kPartNumbers)
                     if (p.number == u16(name - 0x22 + 2 * i) && std::strcmp(p.part, kWorn[i].part) == 0)
                         worn[i] = &p;
-            // Hair, what is on the head and what covers the chest in full; the rest by its names, a colour at a time, or it
-            // would be very long.
+            // Hair, what is on the head and what covers the chest with the first sentence of their descriptions, which tells the most;
+            // the rest by its names, a colour at a time: more would be very long.
             const auto full = [&](size_t i, const std::string &what) {
                 const std::string colour = recordColour(name - kWorn[i].colour);
-                const std::string words = describe(gender, worn[i]->part, worn[i]->name);
+                const std::string words = firstSentence(describe(gender, worn[i]->part, worn[i]->name));
                 out += " " + capital(colour + (colour.empty() ? "" : " ") + what) + (words.empty() ? "." : ": " + words);
                 worn[i] = nullptr;
             };
@@ -902,7 +909,7 @@ namespace sc3a::creator
             }
             if (worn[1] != nullptr)
                 if (const std::string face = describeFace(gender, std::atoi(worn[1]->name)); !face.empty())
-                    out += " Face: " + face;
+                    out += " Face: " + firstSentence(face);
             return out;
         }
     }
