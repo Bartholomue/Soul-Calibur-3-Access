@@ -1,0 +1,57 @@
+// The player's options and the file they are kept in: settings.ini beside the DLL, which no release contains, so an update
+// leaves it alone. The bootstrapper reads it too (UpdateEngine), and writes it on its own question's No. What each option does: docs/READING.md, "Our keys". Their names and words on the menu: menu.cpp.
+#pragma once
+
+#include <string>
+
+namespace sc3a::settings
+{
+    // In the order of the file's sections. All are switches (on or off) but QuickTimeHandicap and the volumes of our sounds, numbers.
+    enum Option
+    {
+        Characters,
+        Costumes,
+        CreatedCharacters,
+        Stages,
+        Weapons,
+        WeaponEffects,
+        CreationItems,
+        Gauges, // "Alignment and Temperament"
+        Surroundings, // Chronicles' map
+        Gallery,      // the Museum's Art Gallery
+        ButtonsInterrupt,
+        HealthReport,    // on: Verbose ("TAKI, 200."), off: Brief ("200")
+        QuickTimeHandicap, // frames before a quick-time prompt's buttons are drawn that they are read
+        UiSounds,
+        Ambience,
+        Attacks1, // the volumes of our sounds in a fight (cues.h): "Player 1 Action Cues"
+        Attacks2,
+        AttackTiming,  // "Action Cue Timing": on: Active (as an attack can first hit), off: Startup (as it begins)
+        Stance1,       // "Player 1 Stance Cues": crouching and standing up
+        Stance2,
+        HealthSounds1, // "Player 1 Health Monitor"
+        HealthSounds2,
+        Pings, // "Player Pings": L3 and R3
+        RingEdge,   // the volumes of the sounds that go on near the ring's edge and a wall (ring.h): "Ring Edge Cues"
+        Walls,      // "Wall Cues"
+        EdgePlayer, // "Edge Tracking": whose fighter those two follow: on: player 2's, off: player 1's
+        UpdateEngine, // the bootstrapper asks GitHub for a newer recomp at each start
+        Options
+    };
+    constexpr int kQuickTimeMost = 8, kQuickTimeDefault = 0;
+    constexpr int kVolumeMost = 15, kVolumeDefault = 12; // as the game's own volumes; 0 is off
+
+    // Reads the file in this folder (its last slash included); what is missing or not understood is the default.
+    void load(const std::string &folder);
+
+    // Descriptions on Automatic, the interrupting, the health with its name, the sounds, the ambience or the updates on.
+    // By default all but the descriptions, the interrupting, Action Cue Timing and Edge Tracking are. A number is on when it isn't 0.
+    bool on(Option option);
+    // The option's value: 0 or 1 for a switch.
+    int value(Option option);
+    bool isNumber(Option option);
+    bool isVolume(Option option);
+
+    // Changed and saved at once. A number is kept within its range.
+    void set(Option option, int value);
+}
