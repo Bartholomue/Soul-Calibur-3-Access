@@ -145,7 +145,7 @@ R1 go to the next term, or to the next kind of term in the list.
 
 When the game asks for buttons quickly in a story scene ("right G"), they are said as they appear, or a little before
 with Quick Time Handicap (in the settings): press as soon as you have heard them. With a direction and a button, hold the direction, then press the button; if
-nothing happens, press it again. A wrong or early press does no harm.
+nothing happens, press it again.
 
 In Tales of Souls, each page of the story is read when it opens. Up and Down scroll it, and read the line that comes
 into view. A word such as "right" or "right G" spoken over a scene is a button to press at once. The letters are the
