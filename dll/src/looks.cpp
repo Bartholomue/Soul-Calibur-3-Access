@@ -14,6 +14,15 @@ namespace sc3a::looks
         constexpr CharacterLook kCharacters[] = {
 #include "looks_characters.inc"
         };
+        struct ColorLook
+        {
+            const char *name;
+            int costume;
+            const char *on[3];
+        };
+        constexpr ColorLook kColors[] = {
+#include "looks_colors.inc"
+        };
         struct WeaponLook
         {
             const char *who, *name, *words;
@@ -86,6 +95,14 @@ namespace sc3a::looks
                 only = l.words;
             }
         return only == nullptr ? std::string() : only;
+    }
+
+    std::string colored(const std::string &heading, size_t color)
+    {
+        for (const ColorLook &l : kColors)
+            if (color < 3 && heading == std::string(l.name) + ". EDIT COLOR " + std::to_string(l.costume))
+                return l.on[color];
+        return {};
     }
 
     std::string character(const std::string &name, const std::string &costume)

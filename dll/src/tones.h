@@ -25,6 +25,10 @@ namespace sc3a::tones
         Stand,          // rises
         Ping1,          // where a fighter is (L3, R3): two notes, the second telling its depth. Player 1's: pure
         Ping2,          // player 2's: hollow
+        TickLying,      // one short tick: a fighter has come into a grab's reach. Its pitch, C2 to C5, says how they are
+        TickCrouching,
+        TickStanding,
+        TickInAir,
         RingEdge,       // goes on: wind
         Wall,           // goes on: a low, throbbing bass, and notes over it
         Tones

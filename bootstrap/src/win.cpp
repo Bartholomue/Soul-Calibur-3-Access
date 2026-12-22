@@ -497,6 +497,20 @@ namespace boot
         return true;
     }
 
+    bool start(const std::string &program, const std::vector<std::string> &args, const std::string &cwd)
+    {
+        STARTUPINFOW si{};
+        si.cb = sizeof(si);
+        PROCESS_INFORMATION pi{};
+        std::wstring cmd = commandLine(program, args);
+        if (!CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, wide(cwd).c_str(), &si, &pi))
+            return false;
+        AllowSetForegroundWindow(pi.dwProcessId);
+        CloseHandle(pi.hProcess);
+        CloseHandle(pi.hThread);
+        return true;
+    }
+
     // ---- dialogs (standard ones: screen readers read them as they are)
 
     // What was shown and answered, in the log on one line: a player's report has no picture of it.

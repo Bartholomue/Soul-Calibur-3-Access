@@ -77,4 +77,8 @@ namespace sc3a::chronicles
 
     // For the tests: one point of the compass for each stronghold ("north-east", "upper east"), from where they are.
     std::vector<std::string> placeNames(const std::vector<std::pair<float, float>> &at);
+
+    // UNIT TYPE's help, "Field Map: Move B Attack S Defend B Attack Stronghold B", with a pause after each grade, for the context key:
+    // "Move: B. Attack: S. Defend: B. Attack Stronghold: B." "" for any other text.
+    std::string grades(const std::string &help);
 }

@@ -41,7 +41,8 @@ GitHub page into a SoulCaliburIII_Recomp folder beside Play SC3 Access.exe, afte
 
 Start "Play SC3 Access.exe". Every start it:
 
-1. checks GitHub for a newer Soulcalibur III Recomp and asks before updating. Soulcalibur III Access needs version 0.8.0 or
+1. checks GitHub for a newer Soulcalibur III Access, and asks before updating: Yes puts it in the place of this one, keeps your
+   settings, and starts it. Then the same for a newer Soulcalibur III Recomp. Soulcalibur III Access needs version 0.8.0 or
    newer. Yes updates, No keeps the version you have and stops looking for updates, and Cancel or Escape asks again next time.
    To turn the looking on or off, see Advanced in the settings (below);
 2. finds your disc image (it looks in this folder, Downloads, Desktop and Documents, and asks you to choose
@@ -172,7 +173,7 @@ fighter starts a round with 240, unless a handicap or a mode changes it. Health 
 With the health, two notes tell where that fighter is (see "The sounds of a fight").
 
 The context key reads all there is to say about the character, costume, weapon, stage or item you are on, and what is around you on the
-map of Chronicles of the Sword, or the picture of the Art Gallery you are on. Press it again to
+map of Chronicles of the Sword, a unit type's grades in its briefing, what a color is on in Standard Character Color Edit, or the picture of the Art Gallery you are on. Press it again to
 start over. It says nothing where there is nothing to describe. When two players choose at the same time, each one's
 R3 describes their own choice.
 
@@ -207,11 +208,17 @@ the game. "Settings closed" is followed by what the game shows now. A change cou
   Ring Edge Cues and Wall Cues, 0 to 15 and 12 at first: how loud the sounds near the ring's edge and near a wall are;
 
   Edge Tracking. Whose fighter those two follow: Player 1, as at first, or Player 2;
+
+  Grab Indicator, 0 to 15 and 12 at first: how loud the tick of a fighter who comes within reach of a grab is;
+
+  Grab View. Player, as at first, ticks when your opponent comes within reach of your grab; Opponent, when you come within
+  reach of theirs;
 - Learn Sounds: each of the sounds of a fight, to get to know them. Up and Down play each as you come to it, in its middle form if
   it has several. Left plays its low form and Right its high one (an attack low or high, a fighter nearer or further into the
   screen); a sound with one form plays again. The context key explains it. Nothing is changed here;
 - Advanced: Automatically update game engine. On, Play SC3 Access.exe looks for a newer Soulcalibur III Recomp each time you start it,
-  and asks before it updates. Off, it doesn't look. This counts from the next start.
+  and asks before it updates. Off, it doesn't look. Automatically update Access: the same for a newer Soulcalibur III Access.
+  These count from the next start.
 
 They are kept in SC3Access\settings.ini, which stays when you copy a newer version over this one. Delete it to go back to the
 original settings.
@@ -258,6 +265,12 @@ Each comes from the side the edge or the wall is on, and grows louder as the fig
 further into the screen than the fighter, and lower when it is nearer. In a corner you can hear both. Edge Tracking, in the settings,
 makes them follow player 2's fighter instead, to know when your opponent has their back to an edge.
 
+Grab range (Grab Indicator): one short tick, as of wood, when your opponent comes within reach of your grab (A+G or B+G), from where
+they are. It ticks whatever they are doing, and its pitch says how they are, an octave each: highest in the air, then standing,
+crouching, and lowest lying down. A grab mostly catches only a standing fighter. It bends up when they are further into the screen than
+you, and down when nearer. It ticks again only once they have left the reach and come back. With Grab View on Opponent it tells
+instead when you come within reach of your opponent's grab.
+
 ## The recomp's own keys
 
 Soulcalibur III Recomp has keys of its own. Each now says what it did:
@@ -287,7 +300,7 @@ The folder SC3Access\Log has two new files each time you play. Their names end w
   pressed. It also has the version of the recomp, and when the game's window came to the front
 
 Send the two of the time the problem happened. None is ever deleted: delete old ones whenever you like. Both name the version of Soulcalibur III Access (you also hear it as the game starts:
-"Soulcalibur III Access 0.9.9"). Please send these files, and say the version, with a bug report. What each version changed is
+"Soulcalibur III Access 0.9.10"). Please send these files, and say the version, with a bug report. What each version changed is
 in [the changelog](CHANGELOG.md). Problems with the game itself (graphics, sound, crashes that also happen without
 Soulcalibur III Access) belong to Soulcalibur III Recomp's own GitHub page.
 

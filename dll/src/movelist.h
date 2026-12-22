@@ -23,4 +23,7 @@ namespace sc3a::movelist
 
     // The attack levels' bytes as words ("high, mid"), or "" when one is not known.
     std::string spokenLevels(const std::string &raw);
+
+    // And its other signs ("unblockable, switch to stance").
+    std::string spokenProperties(const std::string &raw);
 }

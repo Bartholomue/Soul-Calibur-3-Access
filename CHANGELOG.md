@@ -11,6 +11,38 @@ Unreleased; `tools/make_dist.sh` moves nothing by itself and refuses to build wh
 
 ## [Unreleased]
 
+## [0.9.10] - 2026-12-22
+
+### Added
+- **Soulcalibur III Access updates itself.** Play SC3 Access.exe looks for a newer version on GitHub as it starts, asks, and puts it in the place of this one, your settings kept. To turn it off: Automatically update Access, in Advanced. (From the version after this one on.)
+- **Chronicles of the Sword: the stronghold that loses the chronicle is named.** In chronicle 5 it is "your bridge stronghold", as the loss condition calls it, wherever it is spoken of, and the list as the map opens says where it is:
+  "the main one in the lower south, the bridge one in the upper south-east". No other chronicle has one besides the main stronghold: read from the game's own table of what loses each (`bridgeCounts()` in `chronicles.cpp`).
+- **The context key on UNIT TYPE** (Chronicles' briefing) says the unit's grades with pauses: "Move: B. Attack: S. Defend: B. Attack Stronghold: B." The line read by itself stays as the game has it (`chronicles::grades()`).
+- **The context key in Standard Character Color Edit** says what the color you are on is for: "Hood, gloves, trousers, boots and trim." (`looks_colors.inc`, from pictures).
+- **Grab Indicator**, in Sound Effects: a short tick when your opponent comes within reach of your grab, from where they are. Its pitch says how they are: highest in the air, then standing, crouching, and lowest lying down. **Grab View**: Player, or Opponent to hear
+  when you come within reach of theirs. Two rows in Learn Sounds. How far each character's grab reaches each other one was measured (`cues.cpp`).
+- **Character Creation's Finish page** says the character's sex and job ("FEMALE BARBARIAN"), which its PROFILE panel shows.
+- **Battle Theater** says how many matches the winner has won in a row, "CASSANDRA, 2 wins in a row.", which the screen shows as a small number (`winsInARow()`).
+- For developers: `tools/shots.py` takes the pictures for Color Edit (`colors`), and `tools/grab_pairs.py` measures the grabs.
+
+### Changed
+- **Free Training's attack data is said with its labels**: "Damage 28 (154%), combo 28, total 46." instead of bare numbers. "(100%)", the usual, is left out, and going back to 0 is no longer said (`announce()` in `screen.cpp`).
+- **The engine's settings window (F2) opens with fewer words**: "Engine settings. L1, R1: section. Right: enter. Left: back. F2 or PS: close."
+- When an update of the game can't be built, Play SC3 Access.exe offers to play the version you had, which is still there.
+- When the recomp's folder was renamed or moved and an old Access's changes are taken out of it, Play SC3 Access.exe says that building takes about 15 minutes, not "a minute or two" (`moved()` in `uptodate.cpp`).
+- The colours' names in Character Creation are American like the descriptions: "light gray", not "light grey".
+
+### Fixed
+- The pause menu in versus and Tales of Souls said "1P PAUSE" after its first row; now before it, as in Free Training.
+- Tutorial: some lessons' moves were left out or said apart from their sentence, when a line began with a button ("Try to break my guard with A + K or a similar move!" was said without its "A + K"). In the MASTER course the start of some lines was said twice, "~" was a sign and not "then", and coming back to its list read all of it.
+- Tutorial: the lesson Attacks While Rising said the beginning of its first line twice, and Hold Input Moves said "hold B" by itself and counted its last ten seconds aloud.
+- **Command List: every sign is read.** What a move is besides its levels was never said: unblockable, attack throw, special movement, guard break, guard impact, switch to stance (some 1000 moves of all the lists, 12 of Zasalamel's). Special mid wasn't known, and a move with one was read without any levels (Astaroth's Ax Crash). "Neutral" was missing from commands ("up or down neutral B, B"). Checked over all 25 characters' lists.
+- A created character's disciplines are no longer all read as their list opens, only the one selected. (They are centred, and two rows began too far apart to pass for one list: `choices()`.)
+- The title screen's demo fight says "DEMONSTRATION" and "PRESS START BUTTON" once each, not over and over (`demoOnce()`).
+- **The credits** are read line by line as they scroll in, each once, none cutting off the one before. They were taken for a menu, and some names even for Controller Settings' buttons ("Circle Cross Triangle...") (`credits()`, `nameButtonRows()`).
+- Chronicles: the first unit's name is no longer said by itself just before "CHRONICLE BRIEFING".
+- "PREPARE TO DEFEND YOURSELF!!" has no full stop in the middle any more.
+
 ## [0.9.9] - 2026-12-20
 
 ### Added

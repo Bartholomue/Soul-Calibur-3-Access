@@ -74,6 +74,7 @@ namespace sc3a::screen
             bool prompt = false; // pictures alone: a button prompt to answer now (a quick-time event), said at once
             std::vector<std::string> help;    // a hint's: "L1 or R1: Change Costume" (buttons.h)
             std::vector<std::string> buttons; // the move buttons its "$Q" icons put in its words ("A"): drawn again as font 1's pictures
+            size_t pictured = 0;              // letters of its text that are the names of such icons
         };
 
         // Alpha is the top byte (0x80 opaque). Screens left behind a submenu are still drawn, at alpha 0: Mode Select
@@ -86,6 +87,7 @@ namespace sc3a::screen
         constexpr uint32_t kFightScene = guest::kFightScene; // and the Museum's character viewer
         constexpr uint32_t kGalleryScene = 31; // the Museum's Art Gallery
         constexpr uint32_t kMenuScene = 7;  // Mode Select and the menus under it
+        constexpr uint32_t kCreditsScene = 46;
         constexpr uint32_t kSelectScene = 11; // the character, weapon and stage selects
         const char *const kBanner = "SELECT CHARACTER"; // fades in and out over the character select when it opens
         const char *const kWeaponBanner = "SELECT WEAPON"; // the same over the weapon select
@@ -225,7 +227,8 @@ namespace sc3a::screen
         std::string iconWords(size_t k)
         {
             const std::string words = iconName(g_icons[k]);
-            if (words == "A" || words == "B" || words == "K" || words == "G")
+            const std::string button = words.compare(0, 5, "hold ") == 0 ? words.substr(5) : words; // (the dark picture: the Tutorial's Hold Input Moves)
+            if (button == "A" || button == "B" || button == "K" || button == "G")
                 g_textItem.buttons.push_back(words);
             return words;
         }
@@ -308,6 +311,12 @@ namespace sc3a::screen
                 g_drawing.push_back(i);
         }
 
+        void addIcons(const std::string &words)
+        {
+            g_textItem.text += words;
+            g_textItem.pictured += words.size();
+        }
+
         void beginText()
         {
             g_inText = true;
@@ -321,7 +330,7 @@ namespace sc3a::screen
             if (buttons::Help help = buttons::read({g_parts, g_icons}, &padName); g_inText && g_textHasPiece && help.help)
                 g_textItem.hint = true, g_textItem.help = std::move(help.phrases);
             if (g_inText && g_textHasPiece && !g_icons.empty())
-                g_textItem.text += iconsAfter();
+                addIcons(iconsAfter());
             g_parts.clear();
             g_icons.clear();
             if (g_inText && g_textHasPiece)
@@ -363,8 +372,10 @@ namespace sc3a::screen
                 beginText();
             if (!g_textHasPiece)
                 startItem(e.x, e.y);
+            else if (g_scene == kCreditsScene && e.x > g_textItem.x && !g_textItem.text.empty()) // "Production Manager", and further right its name
+                g_textItem.text += ": ";
             if (!g_icons.empty())
-                g_textItem.text += iconsBefore(piece);
+                addIcons(iconsBefore(piece));
             g_textItem.text += piece;
         }
 
@@ -513,6 +524,7 @@ namespace sc3a::screen
             std::string museum;           // the Museum: what the gallery's cursor is on, the event, or the voice line
             std::string voice;            // the voice line's number ("2/152"), said after it
             std::string prompt;           // the buttons of a quick-time event ("right G"), not among the items
+            int wins[2] = {};             // Battle Theater: the matches each side has won in a row, 0 when not shown
             int shopItem = -1;            // the Shop: the game's number of the item selected
             std::string shopTab;          // and the Armor Shop's tab, a picture
             std::string about;            // all we can say of the item selected in the Shop (in its menu, of the keeper) or on EQUIP, for the context key
@@ -557,12 +569,15 @@ namespace sc3a::screen
         // (the choices are centred). Help lines and the button bar stand alone.
         std::vector<const Item *> choices(const std::vector<Item> &items, const Item &seed)
         {
+            // A created character's disciplines are centred too, and "Kunai" begins 45 pixels right of "Chinese Sword".
+            const bool disciplines = std::any_of(items.begin(), items.end(), [](const Item &i) { return i.text == "SELECT DISCIPLINE"; });
+            const float apart = disciplines ? 90.0f : 40.0f;
             std::vector<const Item *> group{&seed};
             for (size_t n = 0; n < group.size(); ++n)
                 for (const Item &o : items)
                     if (o.kind == Kind::Label && !o.hint && !black(o.rgba) &&
                         std::find(group.begin(), group.end(), &o) == group.end() &&
-                        std::fabs(o.x - group[n]->x) <= 40.0f && std::fabs(o.y - group[n]->y) > 10.0f &&
+                        std::fabs(o.x - group[n]->x) <= apart && std::fabs(o.y - group[n]->y) > 10.0f &&
                         std::fabs(o.y - group[n]->y) <= 30.0f)
                         group.push_back(&o);
             return group;
@@ -890,7 +905,8 @@ namespace sc3a::screen
             };
             std::vector<const Item *> bare;
             for (const Item &i : texts)
-                if (i.kind == Kind::Text && !black(i.rgba) && i.y >= 60.0f && !named(i))
+                // (Their values are the game's four buttons, "A+B+K", or "none": the credits' names stand in such a column too.)
+                if (i.kind == Kind::Text && !black(i.rgba) && i.y >= 60.0f && (i.text == "none" || i.text.find_first_not_of("ABGK+ ") == std::string::npos) && !named(i))
                     bare.push_back(&i);
             std::sort(bare.begin(), bare.end(), [](const Item *a, const Item *b) { return a->y < b->y; });
             for (size_t start = 0; start + 8 <= bare.size(); ++start)
@@ -999,6 +1015,8 @@ namespace sc3a::screen
 
         // A button's picture beside its words (the Command List's HELP page: the picture, then "Horizontal Attack
         // Button" on its line) is read with them, "A: Horizontal Attack Button".
+        bool g_lesson = false; // in this frame (fight::lesson)
+
         // The pictures a text has named already, which the game draws over its gaps: one for each name.
         void dropNamedIcons(std::vector<Item> &texts)
         {
@@ -1079,14 +1097,16 @@ namespace sc3a::screen
             const auto of = [](const Typing &t, const Item &i) {
                 // A line that begins with a button ("A, B, and K.") has its picture at the left edge, and its letters to the right of that.
                 const bool picture = i.icon || (!i.buttons.empty() && i.text.compare(0, i.buttons.front().size(), i.buttons.front()) == 0);
-                return (t.font == i.font || i.icon) && std::fabs(t.x - i.x) <= (picture ? 32.0f : 8.0f) && i.y >= t.top - 70.0f && i.y <= t.bottom + 30.0f;
+                // (A lesson's lines are all one message.)
+                return (t.font == i.font || i.icon) && (g_lesson || std::fabs(t.x - i.x) <= (picture ? 32.0f : 8.0f)) && i.y >= t.top - 70.0f && i.y <= t.bottom + 30.0f;
             };
             for (const Item &i : texts)
                 for (const Item &p : g_lastTexts)
                     if (p.font == i.font && std::fabs(p.x - i.x) <= 2.0f && std::fabs(p.y - i.y) <= 2.0f &&
                         i.text.size() > p.text.size() && i.text.compare(0, p.text.size(), p.text) == 0)
                     {
-                        if (i.text.size() - p.text.size() >= kCompleted)
+                        // (The name of a picture in the line comes whole: "G + down".)
+                        if (i.text.size() >= p.text.size() + (i.pictured > p.pictured ? i.pictured - p.pictured : 0) + kCompleted)
                         {
                             g_typing.erase(std::remove_if(g_typing.begin(), g_typing.end(), [&](const Typing &t) { return of(t, i); }), g_typing.end());
                             break;
@@ -1147,7 +1167,8 @@ namespace sc3a::screen
 
         // A message's line that runs on into the next (no full stop at its end, a small letter starting the next one,
         // the same font, colour and left edge, a line below) is one text with it: "You can move around freely by
-        // pressing the" / "directional buttons." Menu items start with capitals and stay apart.
+        // pressing the" / "directional buttons." Menu items start with capitals and stay apart. In a lesson of the Tutorial the left edge
+        // doesn't count, as a line that begins with a button's picture is further right and the task's lines are centred, nor does the capital ("have Guard" / "Impact properties").
         void joinWrappedLines(std::vector<Item> &texts)
         {
             std::sort(texts.begin(), texts.end(), [](const Item &a, const Item &b) { return a.y < b.y; });
@@ -1160,9 +1181,9 @@ namespace sc3a::screen
                     if (dy > 30.0f)
                         break;
                     if (top.kind != Kind::Text || next.kind != Kind::Text || top.font != 0 || next.font != 0 ||
-                        dy < 10.0f || std::fabs(next.x - top.x) > 4.0f || (top.rgba & 0xFFFFFF) != (next.rgba & 0xFFFFFF) ||
-                        top.text.empty() || next.text.empty() || std::strchr(".!?:", top.text.back()) != nullptr ||
-                        !std::islower(static_cast<unsigned char>(next.text[0])))
+                        dy < 10.0f || (!g_lesson && std::fabs(next.x - top.x) > 4.0f) || (top.rgba & 0xFFFFFF) != (next.rgba & 0xFFFFFF) ||
+                        top.text.empty() || next.text.empty() || std::strchr(g_lesson ? ".!?" : ".!?:", top.text.back()) != nullptr ||
+                        !(g_lesson || std::islower(static_cast<unsigned char>(next.text[0]))))
                         continue;
                     top.text += " " + next.text;
                     top.buttons.insert(top.buttons.end(), next.buttons.begin(), next.buttons.end());
@@ -1322,6 +1343,25 @@ namespace sc3a::screen
                 lastWords = all, since = g_tick;
             if (g_tick - since >= 15)
                 texts.insert(texts.end(), words.begin(), words.end());
+        }
+
+        // The title screen's demo fight: "DEMONSTRATION" and "PRESS START BUTTON" take turns all through it, over the game's name, which pulses as
+        // a selected row does. Each is said once, the name not at all (text that repeats by itself: docs/GUIDELINES.md).
+        std::set<std::string> g_demoSaid;
+        void demoOnce(std::vector<Item> &texts)
+        {
+            if (!fight::demonstration(g_scene))
+            {
+                g_demoSaid.clear();
+                return;
+            }
+            std::set<std::string> here; // (drawn twice at times)
+            texts.erase(std::remove_if(texts.begin(), texts.end(),
+                                       [&](const Item &i) {
+                                           return i.text == "SOULCALIBUR III" || ((i.text == "DEMONSTRATION" || i.text == "PRESS START BUTTON") &&
+                                                                                  (g_demoSaid.count(i.text) != 0 || !here.insert(i.text).second));
+                                       }),
+                        texts.end());
         }
 
         // Title text flying in ("PREPARE TO" comes from far off the top left corner in 14 frames): left out until it has
@@ -2385,6 +2425,36 @@ namespace sc3a::screen
             texts.erase(std::remove_if(texts.begin(), texts.end(), top), texts.end());
         }
 
+        // The pause menu's heading, which flashes.
+        bool pauseHeading(const Item &i)
+        {
+            return i.kind == Kind::Text && i.font == 0 && i.y < 30.0f && (i.text == "1P PAUSE" || i.text == "2P PAUSE");
+        }
+
+        // A lesson's message whose end isn't drawn yet: its first line can come whole, and the rest a letter at a time a few frames later
+        // ("For you, I would recommend this"). One without a full stop waits a second, in case that is all of it. And its "~" is the Command List's.
+        void holdUnfinished(std::vector<Item> &texts)
+        {
+            constexpr uint32_t kUnfinished = 60;
+            static std::map<std::string, uint32_t> since;
+            std::map<std::string, uint32_t> now;
+            for (size_t k = texts.size(); g_lesson && k-- > 0;)
+            {
+                Item &i = texts[k];
+                if (i.kind != Kind::Text || i.font != 0 || i.icon || i.text.empty() || number(i.text) || pauseHeading(i))
+                    continue;
+                for (size_t at; (at = i.text.find(" ~ ")) != std::string::npos;)
+                    i.text.replace(at, 3, ", then ");
+                if (std::strchr(".!?", i.text.back()) != nullptr)
+                    continue;
+                const auto was = since.find(i.text);
+                const uint32_t first = now[i.text] = was != since.end() ? was->second : g_tick;
+                if (g_tick - first < kUnfinished)
+                    texts.erase(texts.begin() + static_cast<std::ptrdiff_t>(k));
+            }
+            since = std::move(now);
+        }
+
         // The menu START opens over the character select: its heading, "BATTLE THEATER", or the "1P PAUSE" that flashes at the top. The
         // character's name is drawn under it and was taken for the title; "1P PAUSE" was said twice. Empty when it isn't open.
         std::string startMenu(std::vector<Item> &texts)
@@ -2405,7 +2475,7 @@ namespace sc3a::screen
                 open = open || (i.font == 1 && i.text == "CLOSE");
                 if (i.font == 1 && i.y < 60.0f && i.text == "BATTLE THEATER")
                     heading = i.text;
-                if (i.font == 0 && i.y < 30.0f && (i.text == "1P PAUSE" || i.text == "2P PAUSE"))
+                if (pauseHeading(i))
                 {
                     pause = i.text; // said as the heading, a few frames later
                     texts.erase(texts.begin() + static_cast<std::ptrdiff_t>(k));
@@ -2436,11 +2506,13 @@ namespace sc3a::screen
                 (i.kind == Kind::Label ? labels : texts).push_back(i);
             g_shop = shop::read(g_scene);
             keeperWhole(texts);
+            g_lesson = fight::lesson(g_scene);
             dropNamedIcons(texts); // (before a text that is being typed is held back)
             holdTyping(texts);
             readStoryBoxes(texts, s);
             joinChoiceLines(texts);
             joinWrappedLines(texts);
+            holdUnfinished(texts);
             joinTitleLetters(texts);
             takeHandicaps(s, texts);
             dropChosen(texts);
@@ -2501,7 +2573,7 @@ namespace sc3a::screen
                 static uint32_t headingTick = 0;
                 // Not a sentence: the Tutorial's speech bubble is at the top too ("Welcome!").
                 // Not the first line of a longer text (Tales of Souls' introduction scrolls up to the top). Nothing in
-                // a fight, whose timer is at the top: the names under the health bars are no heading.
+                // a fight, whose timer is at the top: the names under the health bars are no heading (the pause menu's is).
                 const bool fight = std::any_of(texts.begin(), texts.end(), [](const Item &i) {
                     return i.kind == Kind::Text && i.y < 60.0f && !black(i.rgba) && number(i.text);
                 });
@@ -2524,7 +2596,7 @@ namespace sc3a::screen
                     });
                 };
                 for (const Item &i : texts)
-                    if (!fight && !beside(i.text) && !costumeLine(i) && i.kind == Kind::Text && !i.icon && i.y < 60.0f && i.text.size() <= 32 && !black(i.rgba) &&
+                    if ((pauseHeading(i) || (!fight && !beside(i.text) && !((g_lesson || fight::tutorialMenus(g_scene)) && i.font == 0))) && !costumeLine(i) && i.kind == Kind::Text && !i.icon && i.y < 60.0f && i.text.size() <= 32 && !black(i.rgba) &&
                         !number(i.text) && std::strchr(".!?", i.text.back()) == nullptr && !runsOn(i))
                     {
                         s.title = i.text;
@@ -2542,12 +2614,21 @@ namespace sc3a::screen
             if (g_scene == glossary::kScene)
                 glossaryList(s, texts);
             dropBanner(texts);
+            demoOnce(texts);
             noteColours(texts);
             s.focus = findFocus(texts, g_shown.keys);
             knownRow(s, texts);
+            // Back from a lesson its list scrolls to its row before it listens to the pad: until then there is no row.
+            if (!s.known && s.focus.empty() && fight::tutorialMenus(g_scene) &&
+                std::count_if(texts.begin(), texts.end(), [](const Item &i) { return i.kind == Kind::Label && !i.hint; }) > 2)
+                s.scrolling = true;
             s.focusValue = valueOf(texts, s.focus);
             // Free Training's panel has its totals in the yellow of a selected row, and nothing to select (over the pause menu the heading is another).
             if (g_scene == kFightScene && s.title == "ATTACK DATA")
+                s.focus.clear(), s.focusValue.clear();
+            // Chronicles' briefing: its units are drawn half a second before its heading, and a message comes over them with it.
+            if (g_scene == chronicles::kScene && s.title.empty() &&
+                std::any_of(texts.begin(), texts.end(), [](const Item &i) { return i.text.compare(0, 14, "SELECTED UNIT ") == 0; }))
                 s.focus.clear(), s.focusValue.clear();
             if (s.focus == "NOW LOADING") // it pulses
                 s.focus.clear(), s.focusValue.clear();
@@ -2619,13 +2700,15 @@ namespace sc3a::screen
             if (g_scene == kSelectScene && !choosing())
                 stageSelect(s, texts);
             museumTexts(s, texts);
-            // How many matches a side has won in a row, at its bottom corner (docs/GAME.md, "The small number in a fight"): a bare "1" was said.
+            // How many matches a side has won in a row, at its bottom corner (docs/GAME.md, "The small number in a fight"): said in words, winsInARow().
             // And in a chronicle's battle the levels over the health bars, just said on the page before.
             if (g_scene == kFightScene)
-                texts.erase(std::remove_if(texts.begin(), texts.end(), [](const Item &i) {
-                                return (i.kind == Kind::Text && i.font == 1 && number(i.text) && std::fabs(i.y - 409.0f) <= 4.0f &&
-                                        (std::fabs(i.x - 53.0f) <= 12.0f || std::fabs(i.x - 573.0f) <= 12.0f)) ||
-                                       (i.text.size() <= 6 && i.text.compare(0, 3, "LV.") == 0);
+                texts.erase(std::remove_if(texts.begin(), texts.end(), [&s](const Item &i) {
+                                const bool wins = i.kind == Kind::Text && i.font == 1 && number(i.text) && i.text.size() <= 4 && std::fabs(i.y - 409.0f) <= 4.0f &&
+                                                  (std::fabs(i.x - 53.0f) <= 12.0f || std::fabs(i.x - 573.0f) <= 12.0f);
+                                if (wins)
+                                    s.wins[i.x < 320.0f ? 0 : 1] = std::atoi(i.text.c_str());
+                                return wins || (i.text.size() <= 6 && i.text.compare(0, 3, "LV.") == 0);
                             }),
                             texts.end());
             s.items = texts;
@@ -2854,7 +2937,8 @@ namespace sc3a::screen
             {
                 because("heading");
                 first = grown ? now.title.substr(before.title.size() + 1) : now.title;
-                if (std::strchr(".!?:", first.back()) == nullptr)
+                // (Not between the lines of a banner that come one after the other: "PREPARE TO DEFEND", then "YOURSELF!!".)
+                if (std::strchr(".!?:", first.back()) == nullptr && now.title.compare(0, 11, "PREPARE TO ") != 0)
                     first += ".";
             }
             // The heading of a window of Chronicles' briefing, with the first row selected in it: "Unit Menu. EQUIP".
@@ -2927,6 +3011,32 @@ namespace sc3a::screen
                 return g_scene == kFightScene && now.title == "ATTACK DATA" && i.text.size() > 2 && i.text[0] != '0' &&
                        i.text.compare(i.text.size() - 2, 2, "%)") == 0;
             };
+            // The panel's numbers: DAMAGE, and COMBO and TOTAL, each with the running count and, right of it, the one before (docs/GAME.md).
+            const auto counted = [&](const Item &i) {
+                return g_scene == kFightScene && now.title == "ATTACK DATA" && i.x > 130.0f && i.x < 230.0f && i.y > 45.0f && i.y < 90.0f &&
+                       !i.text.empty() && std::isdigit(static_cast<unsigned char>(i.text[0]));
+            };
+            // A hit with its labels, "Damage 28 (154%), combo 28, total 46": the running counts, or the finished ones once those are back at 0.
+            const auto hitWords = [&](const Item &hitItem) {
+                const auto beside = [&](const char *label) {
+                    const Item *row = nullptr, *best = nullptr;
+                    for (const Item &i : now.items)
+                        if (i.text == label)
+                            row = &i;
+                    for (const Item &i : now.items)
+                        if (row != nullptr && counted(i) && std::fabs(i.y - row->y) <= 4.0f && i.text != "0" && (best == nullptr || i.x < best->x))
+                            best = &i;
+                    return best != nullptr ? best->text : std::string();
+                };
+                std::string out = "Damage " + hitItem.text;
+                if (const size_t usual = out.find(" (100%)"); usual != std::string::npos)
+                    out.resize(usual);
+                for (const auto &[label, word] : {std::pair<const char *, const char *>{"COMBO", ", combo "}, {"TOTAL", ", total "}})
+                    if (const std::string n = beside(label); !n.empty())
+                        out += word + n;
+                return out + ".";
+            };
+            const bool panelHit = std::any_of(now.items.begin(), now.items.end(), damage);
             for (const Item &i : now.items)
             {
                 const bool again = itemWords && keeperLine(i);
@@ -2944,6 +3054,10 @@ namespace sc3a::screen
                     continue; // the button bar ("Confirm", "Back")
                 if (black(i.rgba))
                     continue; // a shadow left over
+                if (counted(i) && !damage(i) && (panelHit || before.title == now.title))
+                    continue; // said with the hit; and going back to 0 is no news
+                if (panelHit && i.font == 2 && i.x > 400.0f && number(i.text))
+                    continue; // the same number again, large on the right in a combo
                 // A heading that its message repeats ("Create the main character of this story.", Chronicles' New Game).
                 if (i.kind == Kind::Text && i.text.size() > 20 && i.text.back() == '.' &&
                     std::any_of(now.items.begin(), now.items.end(), [&](const Item &o) {
@@ -2968,7 +3082,7 @@ namespace sc3a::screen
                 const auto words = [](const std::string &t) {
                     return std::any_of(t.begin(), t.end(), [](char c) { return std::isalpha(static_cast<unsigned char>(c)); });
                 };
-                std::string text = i.text;
+                std::string text = damage(i) ? hitWords(i) : i.text;
                 for (const Item &a : now.items)
                     if (words(i.text) && words(a.text) && a.text.find(' ') != std::string::npos && a.kind == Kind::Text && i.kind == Kind::Text && a.font == i.font && !black(a.rgba) &&
                         (a.rgba & 0xFFFFFFu) == (i.rgba & 0xFFFFFFu) && std::fabs(a.x - i.x) <= 4.0f && i.y - a.y >= 15.0f &&
@@ -2985,7 +3099,11 @@ namespace sc3a::screen
                 rest += (rest.empty() ? "" : " ") + text;
             }
             for (const std::string &t : saying)
+            {
                 g_said[t] = g_frame;
+                if (fight::demonstration(g_scene))
+                    g_demoSaid.insert(t);
+            }
             // The same words twice in a row are never news: a screen that flickers between two states while the
             // player idles must not repeat itself. Anything said in between (a move, a changed value) lets them through.
             if (!first.empty() && first == g_lastFirst)
@@ -3348,6 +3466,16 @@ namespace sc3a::screen
             }
             if (g_scene == chronicles::kScene && !now.chronicle.briefing && now.items.empty())
                 return chronicles::surroundings();
+            if (g_scene == chronicles::kScene)
+            {
+                std::string help; // UNIT TYPE's, on two lines
+                for (const Item &i : now.items)
+                    if (!help.empty() || i.text.compare(0, 10, "Field Map:") == 0)
+                        if (i.kind == Kind::Label && i.x < 300.0f)
+                            help += (help.empty() ? "" : " ") + i.text;
+                if (const std::string words = chronicles::grades(help); !words.empty())
+                    return words;
+            }
             return creator::about(wait);
         }
 
@@ -3408,6 +3536,40 @@ namespace sc3a::screen
             return name.empty() ? number : name + ", " + number + ".";
         }
 
+        // Battle Theater: how many matches a side has won in a row. The number changes with a match's last blow and goes as its winner is
+        // announced, to come again in the next match: said behind the winner, or the announcer's "PERFECT!!" would cut it.
+        void winsInARow(const Screen &now)
+        {
+            static int said[2] = {}, seen[2] = {}, agree = 0, wait = 0;
+            static std::string news;
+            if (g_scene == kSelectScene)
+                said[0] = said[1] = 0, news.clear(); // others are chosen
+            if (g_scene != kFightScene)
+                return;
+            constexpr int kBehind = 5, kLongest = 400; // frames: after the winner's words; and when there are none
+            if (!news.empty())
+            {
+                const bool winner = now.title.find("WINS!!") != std::string::npos;
+                wait = winner && wait > kBehind ? kBehind : wait - 1;
+                if (wait <= 0)
+                    speak(news, false, "matches won in a row"), news.clear();
+            }
+            agree = now.wins[0] == seen[0] && now.wins[1] == seen[1] ? agree + 1 : 0;
+            seen[0] = now.wins[0], seen[1] = now.wins[1];
+            if (agree != kStableFrames || (seen[0] == 0 && seen[1] == 0)) // (gone between two matches)
+                return;
+            for (int side = 0; side < 2; ++side)
+            {
+                const int n = seen[side];
+                if (n > 0 && n != said[side])
+                {
+                    const std::string name = !g_fighter[side].empty() ? g_fighter[side] : looks::characterName(fight::style(side));
+                    news = (name.empty() ? "" : name + ", ") + (n == 1 ? "1 win." : std::to_string(n) + " wins in a row."), wait = kLongest;
+                }
+                said[side] = n;
+            }
+        }
+
         void takeKeys(const Screen &now)
         {
             const bool prompt = g_prompted && g_tick - g_promptTick < 10; // it may blink
@@ -3416,6 +3578,7 @@ namespace sc3a::screen
             });
             const bool fighting = fight::on(g_scene, prompt, result);
             noteFighters(now);
+            winsInARow(now);
             const bool map = !prompt && g_scene == chronicles::kScene;
             keys::frame(fighting, fighting && map, !prompt && fight::match(g_scene), prompt, map && now.items.empty() && !chronicles::position(now.chronicle).empty());
             for (const keys::Event &e : keys::events())
@@ -3641,6 +3804,42 @@ namespace sc3a::screen
             last = words;
         }
 
+        // The credits: one column that scrolls up, no menu, though its two colours look like one. Each line once, as it comes in at the bottom,
+        // behind the one before. The same words can stand there twice at a time ("Visual Designers"): counted.
+        bool credits(const Screen &now)
+        {
+            constexpr float kBottom = 440.0f; // drawn from below the screen's end on
+            constexpr int kGone = 10;         // frames
+            struct Line
+            {
+                int there = 0, less = 0;
+            };
+            static std::map<std::string, Line> lines;
+            if (g_scene != kCreditsScene)
+            {
+                lines.clear();
+                return false;
+            }
+            std::map<std::string, int> here;
+            for (const Item &i : now.items)
+                if (!i.hint && i.y <= kBottom && ++here[i.text] > lines[i.text].there)
+                {
+                    lines[i.text].there = here[i.text];
+                    speak(i.text, false, "credits");
+                }
+            for (auto it = lines.begin(); it != lines.end();)
+            {
+                const auto found = here.find(it->first);
+                const int count = found == here.end() ? 0 : found->second;
+                Line &line = it->second;
+                line.less = count < line.there ? line.less + 1 : 0;
+                if (line.less >= kGone)
+                    line.there = count, line.less = 0;
+                it = line.there == 0 ? lines.erase(it) : std::next(it);
+            }
+            return true;
+        }
+
         void frameEnd()
         {
             endText();
@@ -3708,6 +3907,11 @@ namespace sc3a::screen
                 g_promptTick = g_tick, g_prompted = true;
             }
             takeKeys(now);
+            if (credits(now))
+            {
+                answerContextKey(now);
+                return;
+            }
             // The character select's cursor come to a panel with nothing in it: nothing is drawn, so nothing else says so.
             {
                 int (&lastSlot)[2] = g_told.slot, (&frames)[2] = g_told.frames;
@@ -4035,7 +4239,7 @@ namespace sc3a::screen
                 now.title = g_shown.title; // "1P PAUSE" flashes: not waited for
             static int scrolling = 0;
             scrolling = now.scrolling ? scrolling + 1 : 0;
-            if (scrolling > 0 && scrolling < 10)
+            if (scrolling > 0 && scrolling < 20) // (a row a frame, and the MASTER course has 14)
             {
                 lookAgain();
                 return;

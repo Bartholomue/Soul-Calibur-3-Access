@@ -212,6 +212,17 @@ namespace sc3a::tones
             s.note(0.0, 0.055, 1500.0, 800.0, 1.0, {1.0, 0.2, 0.005, 0.8});
             break;
         case Stand: s.note(0.0, 0.055, 800.0, 1500.0, 1.0, {1.0, 0.2, 0.005, 0.8}); break;
+        case TickLying:
+        case TickCrouching:
+        case TickStanding:
+        case TickInAir: // struck wood: over at once, with a click before it. The lower, the more above it, to be heard at all.
+        {
+            const int up = tone - TickLying;
+            const double f = kPitch[Low] / 2.0 * std::pow(2.0, up);
+            s.note(0.0, 0.045, f, f, 1.0, {1.0, 4.0 - up, 0.001, 3.5});
+            s.air(0.0, 0.005, 2600.0, 1800.0, 0.35, 0.001, 1.0);
+            break;
+        }
         default: // the pings
             for (const double start : {0.0, kPingTurn})
                 s.note(start, start > 0.0 ? 0.055 : 0.039, 784.0, 784.0, 1.0, tone == Ping1 ? Timbre{1.0, 0.25, 0.003, 2.2} : Timbre{2.0, 1.6, 0.003, 2.2});
@@ -224,7 +235,7 @@ namespace sc3a::tones
     {
         static constexpr const char *kNames[Tones] = {
             "low horizontal", "mid horizontal", "high horizontal", "low vertical", "mid vertical", "high vertical",
-            "low kick", "mid kick", "high kick", "grab", "unblockable", "health 75", "health 50", "health 25", "health 5", "wind-up", "crouch", "stand", "ping 1", "ping 2",
+            "low kick", "mid kick", "high kick", "grab", "unblockable", "health 75", "health 50", "health 25", "health 5", "wind-up", "crouch", "stand", "ping 1", "ping 2", "grab range, lying", "grab range, crouching", "grab range, standing", "grab range, in the air",
             "ring edge", "wall"};
         return tone >= 0 && tone < Tones ? kNames[tone] : "?";
     }
