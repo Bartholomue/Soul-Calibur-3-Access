@@ -29,6 +29,10 @@ namespace sc3a::tones
         TickCrouching,
         TickStanding,
         TickInAir,
+        OutLying,       // the same ticks backwards: they have left it
+        OutCrouching,
+        OutStanding,
+        OutInAir,
         RingEdge,       // goes on: wind
         Wall,           // goes on: a low, throbbing bass, and notes over it
         Tones

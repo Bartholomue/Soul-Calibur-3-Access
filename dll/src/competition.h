@@ -27,10 +27,11 @@ namespace sc3a::competition
         std::string title;              // the heading, when it is two lines ("Round 1/12, North America 1st Stage")
         std::string focus;              // what to say first: the match to come, or the part of the table shown
         std::vector<std::string> lines; // then the rest, a sentence each
+        int total = -1;                 // the gold in all as it is drawn, on the bonus page
     };
 
-    // Reads the tables among the texts of a frame of this scene.
-    Page read(std::vector<Text> &texts);
+    // Reads the tables among the texts of a frame of this scene. whole: the gold that the bonus page counts up to, 0 when it isn't known.
+    Page read(std::vector<Text> &texts, int whole = 0);
 
     // Whether the text is a row of one of this scene's two menus (Start Game over Return to Title, Tournament over
     // League): rows centred and 67 pixels apart, which the general rules take for two texts.

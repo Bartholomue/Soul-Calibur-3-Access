@@ -6,10 +6,47 @@ only for a major change, and the first stays 0 until the menus are all read. Ent
 read differently, what was wrong. The cause and the code that changed follow in a short second sentence where it helps
 the next person working on it.
 
-Sections: Added (new screens or behaviour), Changed, Fixed, Removed. Work not yet in a distributed build goes under
+Sections: In short (a few lines for players, which become the forum post), Added (new screens or behaviour), Changed, Fixed, Removed. Work not yet in a distributed build goes under
 Unreleased; `tools/make_dist.sh` moves nothing by itself and refuses to build while Unreleased has entries.
 
 ## [Unreleased]
+
+## [0.9.11] - 2026-12-22
+
+### In short
+- Olcadan's weapon is said as each round is announced.
+- Grab Indicator: ticks come from the side of whoever is grabbing, and a reversed tick says when the range is left.
+- Tutorial: the lesson's name comes first, and the trainer is read sooner.
+- Tales of Souls: no more text from a story branch you didn't take, and no page cut short.
+- World Competition: the bonus gold is said once, prize included, and no stray name after a match.
+- The opponent is named as a fight loads, also when both fighters are the same character.
+- F2: the cheats say their names.
+
+### Added
+- **The log says when the PC doesn't keep up with the game** ("SPEED: ... the game runs at 75%"), so that a report of late speech shows whether the game itself was slow (`pace.h`).
+- For developers: `tools/run_stories.sh` plays whole stories, `tools/story_faults.py` lists what looks wrong in them.
+- For developers: every release writes `dist/Forum.txt`, the version's changes in short as a forum post (`tools/forum.py`), from the "In short" list that each version now has here.
+- **A fighter who changes weapons says which one.** Olcadan fights with another character's weapon and moves in each round: "OLCADAN: Tira's ring blade." is said as the round is announced, for either player's fighter (`fight::discipline()`, `looks::weaponKind()`; route `disciplines`).
+- **Grab Indicator: the tick backwards as they leave the reach**, with the same four pitches, and two rows for it in Learn Sounds (`tones::OutStanding` and its like).
+
+### Changed
+- Prism, the speech library, is 1.0.0-rc1 (commit 4f5d359), 0.18.3 before. Among its changes: NVDA is found in more ways, Dolphin's screen reader is supported (experimental, Prism says), and SAPI and OneCore voices play on the default audio device, not the one for communications.
+- **F2's cheats say which one they are**: "Infinite health, 2P: Off.", "One-hit KO", "Send back"; before, only "2P: Off" and the engine's explanation (`engine.cpp`, `row()`).
+- **Grab Indicator comes from the other side**: from the fighter whose grab it is, no longer from the one who comes within its reach. Grab View on Player: from your own side.
+- **The Tutorial's trainer is read a third of a second sooner**, and so is all that the game types in such a box: as soon as its last letter is there, instead of 20 frames later. The typing itself is the game's, a letter every 2 frames (`textbox.cpp`).
+
+### Fixed
+- **Tales of Souls: a page could be read from another branch of the story**, and then again as it should be. The game has a version of a page for each way there, and some begin with the same lines (Xianghua's episode 4); the page's own is now read (`textbox::scrolling()`; route `versions`).
+- Tales of Souls: a page with blank rows between its paragraphs was read only as far as it was on the screen (Kilik's, after episode 3's fight), and again from the start once you went on (`readStoryBoxes()`; route `paragraphs`).
+- Tales of Souls: as Sophitia's introduction left the screen, a piece of it was said again as if it were a heading ("play with your children.".): a line that ends with a quotation mark wasn't known for a finished sentence (`ended()`).
+- The credits' "\RYOBI LIMITED" is "©RYOBI LIMITED".
+- Tutorial: on coming back from a lesson, its description was sometimes said before its name.
+- World Competition: the bonus gold was said twice, first without the prize ("Bonus: 2100 Gold", then "Bonus: 18900 Gold"). Now once, when all of it is counted.
+- World Competition: your character's name was sometimes said by itself after a match skipped with START, before "League Chart" or the tournament's name.
+- As a fight loads, the opponent's name was left out when both fighters are the same character.
+- Versus: when both players' handicap pages opened, or changed, at the same moment, player 1's was cut off by player 2's; now one follows the other.
+- Grab Indicator with Grab View on Opponent used the reach of player 1's grab, not of the opponent's: up to 36 centimetres off.
+- After Access has updated itself, the new Play SC3 Access.exe could have taken the old one's closing window for a second start and quit. Found in the code, not seen (`window::alreadyOpen()`).
 
 ## [0.9.10] - 2026-12-22
 

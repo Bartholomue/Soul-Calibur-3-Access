@@ -1,5 +1,6 @@
 #include "shop.h"
 #include "guest.h"
+#include "textbox.h"
 
 #include <cctype>
 
@@ -9,7 +10,6 @@ namespace sc3a::shop
     {
         constexpr uint32_t kShop = 0x5893B0; // the counter's task: +0x6C the item, +0x79 the counter, +0x82 the tab,
                                              // +0x91 8 in a list or its question (the item stays behind in the menu)
-        constexpr uint32_t kBox = 0x5853E8;  // the keeper's words: +0xC4 all of them
 
         // The Armor Shop's tabs, seen in what they list and in their pictures: a chest, legs, a helmet, then a woman's.
         const char *const kArmorTabs[] = {"Men, upper body", "Men, lower body", "Men, head",
@@ -38,8 +38,8 @@ namespace sc3a::shop
         for (int n = 0; n < guest::kMaxTasks && guest::isPointer(t); ++n, t = guest::u32(t))
         {
             const uint32_t kind = guest::u32(t + 0x4C);
-            if (kind == kBox && guest::isPointer(guest::u32(t + 0xC4)))
-                s.keeper = oneLine(guest::text(guest::u32(t + 0xC4)));
+            if (const uint32_t words = guest::u32(t + textbox::kWords); kind == textbox::kKind && guest::isPointer(words)) // the keeper's box
+                s.keeper = oneLine(guest::text(words));
             if (kind != kShop)
                 continue;
             const uint8_t counter = guest::u8(t + 0x79), tab = guest::u8(t + 0x82);

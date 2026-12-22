@@ -71,6 +71,22 @@ namespace sc3a::engine
             return starts(a, "Game's (") && starts(b, "Game's (");
         }
 
+        // The Cheats' rows of check boxes are all "1P" and "2P", and the recomp doesn't tell the row's own name: known by its explanation
+        // (sc3_cheats_tab.cpp). "" for any other.
+        std::string row(const Focus &f)
+        {
+            constexpr struct { const char *explained, *name; } kRows[] = {
+                {"The bar filled again after each hit", "Infinite health"},
+                {"The bar held at 1 of 240", "One-hit KO"},
+                {"That side cannot lose a round", "Send back"},
+            };
+            if (f.section == "Cheats" && (f.label == "1P" || f.label == "2P"))
+                for (const auto &r : kRows)
+                    if (starts(f.description, r.explained))
+                        return r.name;
+            return {};
+        }
+
         // The control's value with the part of it that has the focus: "60", "30, not selected", "1920 x 1080, next".
         std::string state(const Focus &f)
         {
@@ -95,7 +111,7 @@ namespace sc3a::engine
         if (f.label.empty() && f.value.empty())
             return {};
         std::string out;
-        // (The Cheats' rows of check boxes are all "1P" and "2P", their own names not told: only the description differs.)
+        // (The Cheats' rows of check boxes have the same labels: only the description differs.)
         const bool same = f.label == was.label && f.section == was.section && f.heading == was.heading &&
                           f.description == was.description && !g_said.fresh;
         if (same)
@@ -119,8 +135,8 @@ namespace sc3a::engine
                 add(out, f.section);
             if (f.heading != was.heading || f.section != was.section)
                 add(out, f.heading);
-            const std::string now = state(f);
-            add(out, now.empty() ? f.label : f.label.empty() ? now : f.label + (f.label.find(':') == std::string::npos ? ": " : ", ") + now);
+            const std::string now = state(f), named = row(f), label = named.empty() ? f.label : named + ", " + f.label;
+            add(out, now.empty() ? label : label.empty() ? now : label + (label.find(':') == std::string::npos ? ": " : ", ") + now);
             if (f.description != was.description || f.label != was.label)
                 add(out, f.description);
         }

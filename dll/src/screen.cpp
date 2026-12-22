@@ -22,6 +22,7 @@
 #include "shop.h"
 #include "sounds.h"
 #include "speech.h"
+#include "textbox.h"
 #include "where.h"
 
 #include <algorithm>
@@ -97,7 +98,7 @@ namespace sc3a::screen
         uint32_t g_arrivals = 0; // how often our menu has closed: what a part remembers having said is forgotten then (arrive())
 
         // The game's bytes as UTF-8 text: printable ASCII kept, the font's own signs mapped, anything else dropped for
-        // now (accented letters of the PAL fonts: to be mapped when they are known). Runs of spaces become one.
+        // now. Runs of spaces become one.
         std::string clean(const std::string &raw)
         {
             std::string out;
@@ -109,6 +110,8 @@ namespace sc3a::screen
                     out += "\xC2\xA9";
                     i += 2;
                 }
+                else if (c == '\\') // the same by itself, in the credits
+                    out += "\xC2\xA9";
                 else if (c == '{' || c == '}') // round a mode's name ("available in {Museum}")
                     continue;
                 else if (c >= 0xC0) // Latin-1 letters (USA disc: "DOPPELG\xC4NGER"), as UTF-8
@@ -975,6 +978,9 @@ namespace sc3a::screen
         // The character select: which player's side of the screen something is on.
         size_t side(const Item &i) { return i.x < 320.0f ? 0 : 1; }
 
+        // A fighter's name on the versus screen, as a fight loads.
+        bool versusName(const Item &i) { return i.kind == Kind::Text && i.font == 2 && std::fabs(i.y - 364.0f) <= 6.0f; }
+
         // The Museum's Character Profiles show the character in the fights' scene, in a phase of its own (USA).
         bool viewer() { return g_scene == kFightScene && guest::usaDisc() && u32(0x4ED6E8) == 0x15; }
 
@@ -1139,7 +1145,8 @@ namespace sc3a::screen
                 }
             g_letterSince = std::move(letters);
             g_lastTexts = texts;
-            g_typing.erase(std::remove_if(g_typing.begin(), g_typing.end(), [](const Typing &t) { return g_tick - t.tick > kTypingHold; }),
+            const uint32_t hold = textbox::state() == textbox::State::Typed ? 0 : kTypingHold; // (its last letter is drawn: nothing more to wait for)
+            g_typing.erase(std::remove_if(g_typing.begin(), g_typing.end(), [&](const Typing &t) { return g_tick - t.tick > hold; }),
                            g_typing.end());
             // Chronicles' story boxes hold three lines, and completing them draws the last two at once, under the one that was
             // being typed: all of them belong to it.
@@ -1243,6 +1250,13 @@ namespace sc3a::screen
         }
 
         // Only digits: a counter (the Tutorial's lesson timer).
+        // Whether the words are a finished sentence, or end with one in quotes: a line of a story, never a heading, and no full stop is wanted after it.
+        bool ended(const std::string &t, const char *signs = ".!?")
+        {
+            const size_t last = t.find_last_not_of('"');
+            return last != std::string::npos && std::strchr(signs, t[last]) != nullptr;
+        }
+
         bool number(const std::string &t)
         {
             return !t.empty() && std::all_of(t.begin(), t.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)); });
@@ -1431,9 +1445,10 @@ namespace sc3a::screen
         // with button codes is drawn whole anyway).
         std::map<std::string, std::string> g_fullTexts;
 
-        std::string fullTextOf(const std::vector<const Item *> &lines)
+        // ownOnly: only what the game says is in the box (textbox::scrolling()), nothing searched for.
+        std::string fullTextOf(const std::vector<const Item *> &lines, bool ownOnly = false)
         {
-            std::string key, needle; // what to look for: the longest line, of those that are the game's own bytes (ASCII)
+            std::string key = ownOnly ? "own\n" : "", needle; // what to look for: the longest line, of those that are the game's own bytes (ASCII)
             size_t shown = 0;
             for (const Item *l : lines)
             {
@@ -1443,6 +1458,10 @@ namespace sc3a::screen
                 if (ascii && l->text.size() > needle.size())
                     needle = l->text;
             }
+            // The box's own text, where the game tells it: a story has several versions of a page, by the branch taken, that begin with the same lines.
+            const std::vector<uint32_t> boxes = textbox::scrolling();
+            for (const uint32_t box : boxes)
+                key += std::to_string(box) + "\n";
             auto cached = g_fullTexts.find(key);
             if (cached != g_fullTexts.end())
                 return cached->second;
@@ -1451,40 +1470,53 @@ namespace sc3a::screen
                                    [&](const Item *l) { return text.find(l->text) != std::string::npos; });
             };
             std::string found;
-            // The box scrolled: the text already found, without another search of RAM.
-            for (const auto &[k, text] : g_fullTexts)
-                if (!text.empty() && holdsAll(text))
-                {
-                    found = text;
-                    break;
-                }
             const uint8_t *bytes = guest::ptr(0, SC3A_RAM_SIZE);
-            if (found.empty() && bytes != nullptr && needle.size() >= 12)
+            const std::string_view ram(reinterpret_cast<const char *>(bytes), bytes == nullptr ? 0 : SC3A_RAM_SIZE);
+            // The string around a place in RAM, as it is read; "" for one with codes, or of a single line.
+            const auto textAt = [&](size_t at) {
+                size_t b = at, e = at;
+                while (b > 0 && ram[b - 1] != '\0' && ram[b - 1] != '\xFF' && at - b < 4096) // (FF: filling before a message)
+                    --b;
+                while (e < ram.size() && ram[e] != '\0' && e - at < 8192)
+                    ++e;
+                std::string raw(ram.substr(b, e - b));
+                if (raw.find_first_of("$@%#") != std::string::npos || raw.find('\n') == std::string::npos)
+                    return std::string();
+                // A heading is a whole line in braces or brackets: a full stop, or it runs on into the text.
+                for (size_t from = 0; from < raw.size();)
+                {
+                    size_t to = std::min(raw.find('\n', from), raw.size());
+                    if (to - from > 2 && ((raw[from] == '{' && raw[to - 1] == '}') || (raw[from] == '[' && raw[to - 1] == ']')) &&
+                        raw.find(raw[to - 1], from) == to - 1)
+                        raw.insert(to++, ".");
+                    from = to + 1;
+                }
+                std::replace(raw.begin(), raw.end(), '\n', ' ');
+                return clean(raw);
+            };
+            bool told = false;
+            for (const uint32_t box : boxes)
+                if (const std::string text = box < ram.size() ? textAt(box) : std::string(); !told && !text.empty() && holdsAll(text))
+                {
+                    told = true;
+                    if (text.size() > shown + 10) // more than the box shows
+                        found = text;
+                }
+            // The box scrolled: the text already found, without another search of RAM.
+            if (!told && !ownOnly)
+                for (const auto &[k, text] : g_fullTexts)
+                    if (!text.empty() && holdsAll(text))
+                    {
+                        found = text;
+                        break;
+                    }
+            if (!told && !ownOnly && found.empty() && needle.size() >= 12)
             {
-                const std::string_view ram(reinterpret_cast<const char *>(bytes), SC3A_RAM_SIZE); // 3 ms to search
-                int tries = 0;
+                int tries = 0; // 3 ms to search
                 for (size_t at = ram.find(needle); at != std::string_view::npos && tries < 16 && found.empty();
                      at = ram.find(needle, at + 1), ++tries)
                 {
-                    size_t b = at, e = at;
-                    while (b > 0 && ram[b - 1] != '\0' && ram[b - 1] != '\xFF' && at - b < 4096) // (FF: filling before a message)
-                        --b;
-                    while (e < ram.size() && ram[e] != '\0' && e - at < 8192)
-                        ++e;
-                    std::string raw(ram.substr(b, e - b));
-                    if (raw.find_first_of("$@%#") != std::string::npos || raw.find('\n') == std::string::npos)
-                        continue;
-                    // A heading is a whole line in braces or brackets: a full stop, or it runs on into the text.
-                    for (size_t from = 0; from < raw.size();)
-                    {
-                        size_t to = std::min(raw.find('\n', from), raw.size());
-                        if (to - from > 2 && ((raw[from] == '{' && raw[to - 1] == '}') || (raw[from] == '[' && raw[to - 1] == ']')) &&
-                            raw.find(raw[to - 1], from) == to - 1)
-                            raw.insert(to++, ".");
-                        from = to + 1;
-                    }
-                    std::replace(raw.begin(), raw.end(), '\n', ' ');
-                    const std::string text = clean(raw);
+                    const std::string text = textAt(at);
                     if (holdsAll(text) && text.size() > shown + 10) // more than the box shows
                         found = text;
                 }
@@ -1583,15 +1615,26 @@ namespace sc3a::screen
                                     std::count_if(texts.begin(), texts.end(), [&](const Item &i) {
                                         return i.kind == Kind::Text && i.font == 0 && std::fabs(i.x - lastX) <= 2.0f && lastWhole.find(i.text) != std::string::npos;
                                     }) >= 2;
-                if (box.size() < 3 && !goesOn)
-                    continue;
                 std::vector<const Item *> lines;
                 for (size_t k : box)
                     lines.push_back(&texts[k]);
+                // Or a story's page that begins so (Kilik's episode 3): all the lines at its left edge, when the game's box has them.
+                bool parted = false;
+                if (box.size() < 3 && !goesOn && g_scene == kFightScene && !textbox::scrolling().empty())
+                {
+                    std::vector<const Item *> all;
+                    for (const Item &i : texts)
+                        if (i.kind == Kind::Text && i.font == 0 && !black(i.rgba) && std::fabs(i.x - texts[a].x) <= 2.0f)
+                            all.push_back(&i);
+                    if (parted = all.size() >= 2 && !fullTextOf(all, true).empty(); parted)
+                        lines = all;
+                }
+                if (box.size() < 3 && !goesOn && !parted)
+                    continue;
                 // Chronicles' characters speak at the top, a page at a time: in RAM their pages are one text, and all of them were
                 // read with the first, then nothing as the player turned them.
                 const bool spoken = g_scene == chronicles::kScene && texts[a].y < 60.0f;
-                const std::string whole = spoken ? std::string() : goesOn ? lastWhole : fullTextOf(lines);
+                const std::string whole = spoken ? std::string() : goesOn ? lastWhole : fullTextOf(lines, parted);
                 if (whole.empty())
                 {
                     for (size_t k : box)
@@ -2000,7 +2043,14 @@ namespace sc3a::screen
             if (g_scene != competition::kScene)
                 return {};
             std::vector<competition::Text> drawn = drawnAs<competition::Text>(items);
-            competition::Page page = competition::read(drawn);
+            // The gold a competition gives in all, there before the page counts up to it (docs/GAME.md). Should the page stop short of it, what it shows counts.
+            constexpr uint32_t kGold = 0x4ED898;
+            constexpr int kStopped = 150; // frames: it rests for 120 between the wins' and the prize
+            static int total = -1, still = 0;
+            const int whole = guest::usaDisc() && still < kStopped ? static_cast<int>(u32(kGold)) : 0;
+            competition::Page page = competition::read(drawn, whole);
+            still = page.total >= 0 && page.total == total ? still + 1 : 0;
+            total = page.total;
             for (size_t k = 0; k < items.size(); ++k)
                 items[k].hint = items[k].hint || drawn[k].hint;
             dropTaken(items, drawn);
@@ -2445,7 +2495,7 @@ namespace sc3a::screen
                     continue;
                 for (size_t at; (at = i.text.find(" ~ ")) != std::string::npos;)
                     i.text.replace(at, 3, ", then ");
-                if (std::strchr(".!?", i.text.back()) != nullptr)
+                if (ended(i.text))
                     continue;
                 const auto was = since.find(i.text);
                 const uint32_t first = now[i.text] = was != since.end() ? was->second : g_tick;
@@ -2570,7 +2620,9 @@ namespace sc3a::screen
                 // Not a heading already announced: one that vanishes then is its screen being left (Sound Settings
                 // back to Options), and the wait for the next heading in frameEnd is what is needed.
                 static std::string lastHeading;
-                static uint32_t headingTick = 0;
+                static uint32_t headingTick = 0, headingScene = 0;
+                if (g_scene != headingScene) // a fighter's name over the health bars, left alone as START skips "YOU WIN!!", was said as the next page's heading
+                    headingScene = g_scene, lastHeading.clear();
                 // Not a sentence: the Tutorial's speech bubble is at the top too ("Welcome!").
                 // Not the first line of a longer text (Tales of Souls' introduction scrolls up to the top). Nothing in
                 // a fight, whose timer is at the top: the names under the health bars are no heading (the pause menu's is).
@@ -2597,7 +2649,7 @@ namespace sc3a::screen
                 };
                 for (const Item &i : texts)
                     if ((pauseHeading(i) || (!fight && !beside(i.text) && !((g_lesson || fight::tutorialMenus(g_scene)) && i.font == 0))) && !costumeLine(i) && i.kind == Kind::Text && !i.icon && i.y < 60.0f && i.text.size() <= 32 && !black(i.rgba) &&
-                        !number(i.text) && std::strchr(".!?", i.text.back()) == nullptr && !runsOn(i))
+                        !number(i.text) && !ended(i.text) && !runsOn(i))
                     {
                         s.title = i.text;
                         break;
@@ -2898,7 +2950,7 @@ namespace sc3a::screen
                         otherChoices.push_back(all[n]);
                     opened = opened || !before.keys.count(key(*all[n]));
                     branch += all[n]->text;
-                    if (!all[n]->text.empty() && std::strchr(".!?", all[n]->text.back()) == nullptr)
+                    if (!all[n]->text.empty() && !ended(all[n]->text))
                         branch += "."; // a pause before the next
                     branch += " ";
                 }
@@ -2909,7 +2961,9 @@ namespace sc3a::screen
             }
             const bool dialog = f != nullptr && !otherChoices.empty();
             std::string question;
-            if (dialog && (newFocus || newTitle))
+            // (The Tutorial's menus look like one: the trainer's words about the lesson come behind its name.)
+            const bool lessons = fight::tutorialMenus(g_scene) && f != nullptr && f->text != "Yes" && f->text != "No";
+            if (dialog && !lessons && (newFocus || newTitle))
                 for (const Item &i : now.items)
                     if (i.kind == Kind::Text && i.y < f->y && !before.keys.count(key(i)) && i.text != now.title &&
                         !black(i.rgba) && std::find(otherChoices.begin(), otherChoices.end(), &i) == otherChoices.end())
@@ -2938,7 +2992,7 @@ namespace sc3a::screen
                 because("heading");
                 first = grown ? now.title.substr(before.title.size() + 1) : now.title;
                 // (Not between the lines of a banner that come one after the other: "PREPARE TO DEFEND", then "YOURSELF!!".)
-                if (std::strchr(".!?:", first.back()) == nullptr && now.title.compare(0, 11, "PREPARE TO ") != 0)
+                if (!ended(first, ".!?:") && now.title.compare(0, 11, "PREPARE TO ") != 0)
                     first += ".";
             }
             // The heading of a window of Chronicles' briefing, with the first row selected in it: "Unit Menu. EQUIP".
@@ -3040,7 +3094,10 @@ namespace sc3a::screen
             for (const Item &i : now.items)
             {
                 const bool again = itemWords && keeperLine(i);
-                if ((before.keys.count(key(i)) && !again) || i.text == now.title || i.text == now.focus)
+                // Both fighters the same character: the title is player 1's, and the other is said too.
+                const bool twin = g_scene == kFightScene && i.text == now.title && versusName(i) && i.x >= 320.0f &&
+                                  std::any_of(now.items.begin(), now.items.end(), [&](const Item &o) { return o.text == i.text && versusName(o) && o.x < 320.0f; });
+                if ((before.keys.count(key(i)) && !again) || (i.text == now.title && !twin) || i.text == now.focus)
                     continue;
                 if (now.weapon && i.text == kWeaponBanner)
                     continue; // the title as it opens, or nothing
@@ -3086,7 +3143,7 @@ namespace sc3a::screen
                 for (const Item &a : now.items)
                     if (words(i.text) && words(a.text) && a.text.find(' ') != std::string::npos && a.kind == Kind::Text && i.kind == Kind::Text && a.font == i.font && !black(a.rgba) &&
                         (a.rgba & 0xFFFFFFu) == (i.rgba & 0xFFFFFFu) && std::fabs(a.x - i.x) <= 4.0f && i.y - a.y >= 15.0f &&
-                        i.y - a.y <= 25.0f && !a.text.empty() && std::strchr(".!?:", a.text.back()) == nullptr &&
+                        i.y - a.y <= 25.0f && !a.text.empty() && !ended(a.text, ".!?:") &&
                         before.keys.count(key(a)) && !inList(a) && a.text != now.focus && a.text != now.title)
                     {
                         text = a.text + " " + i.text;
@@ -3519,7 +3576,7 @@ namespace sc3a::screen
             {
                 if (i.kind != Kind::Text || i.text.size() < 2 || number(i.text))
                     continue;
-                const bool versus = loading && i.font == 2 && std::fabs(i.y - 364.0f) <= 6.0f;
+                const bool versus = loading && versusName(i);
                 const bool bars = !loading && i.font == 0 && std::fabs(i.y - 42.0f) <= 4.0f;
                 if (versus || bars)
                     g_fighter[i.x < 320.0f ? 0 : 1] = i.text;
@@ -3666,6 +3723,7 @@ namespace sc3a::screen
         // The handicap page: whose it is as it opens, then each percentage, at once.
         void handicap(const Screen &now)
         {
+            bool said = false; // in this frame: the other player's waits for it
             for (size_t k = 0; k < 2; ++k)
             {
                 if (!g_select.on || !g_select.player[k].handicap)
@@ -3681,7 +3739,8 @@ namespace sc3a::screen
                 const bool opens = g_told.handicap[k].empty();
                 if (opens && now.handicapOf[k].empty() && g_told.steady[k] < 10)
                     continue;
-                speak(opens ? (now.handicapOf[k].empty() ? "" : now.handicapOf[k] + ". ") + "HANDICAP SETTINGS " + percent : percent, true, "handicap");
+                speak(opens ? (now.handicapOf[k].empty() ? "" : now.handicapOf[k] + ". ") + "HANDICAP SETTINGS " + percent : percent, !said, "handicap");
+                said = true;
                 g_told.handicap[k] = percent;
                 g_lastFirst.clear(), g_lastRest.clear();
             }
@@ -3701,6 +3760,10 @@ namespace sc3a::screen
             static std::map<std::string, Word> words;
             static uint32_t saidAt = 0, fightAt = 0, onAt = 0; // onAt: the round is on since
             static bool mission = false;                    // said, or there is none to say
+            static uint32_t wields[2] = {}, wielder[2] = {}; // the discipline each fighter was last seen with, and who that was
+            static uint32_t wieldsAt = 0;                   // when one was last said
+            if (g_scene != kFightScene)
+                wielder[0] = wielder[1] = wieldsAt = 0;
             const uint32_t phase = g_scene == kFightScene && guest::g_host.addr_fight_phase != 0 ? guest::u32(guest::g_host.addr_fight_phase) : 0;
             if (phase < 1 || phase > 5)
             {
@@ -3727,15 +3790,35 @@ namespace sc3a::screen
                 w.said = true;
                 if (i.text == g_shown.title)
                     continue; // read with its screen
-                speak(i.text, g_tick - saidAt > 20, "announcer"); // ("VERSUS", and the opponent 3 frames later)
+                speak(i.text, g_tick - saidAt > 20 && !(wieldsAt != 0 && g_tick - wieldsAt < 90), "announcer"); // ("VERSUS", and the opponent 3 frames later)
                 g_shouted[i.text] = g_frame;
                 saidAt = g_tick;
                 if (i.text == "FIGHT!!")
                     fightAt = g_tick;
             }
-            // What a chronicle's battle is fought under, shown on the fighters from here on: after "FIGHT!!", which would cut it off.
             if (phase == 2 && onAt == 0)
                 onAt = g_tick;
+            // Olcadan has another character's weapon and moves in each round, seen on him as it is announced: said behind "BATTLE 2", and "FIGHT!!" waits for it.
+            // Anyone else only when it changes: created characters, Chronicles' units and the Doppelganger have one that isn't their number, and keep it.
+            constexpr uint32_t kOlcadan = 0x25;
+            if (fight::match(g_scene) && !fight::lesson(g_scene) && ((phase == 1 && saidAt != 0 && g_tick - saidAt < 60) || (onAt != 0 && g_tick - onAt < 60)))
+                for (int side = 0; side < 2; ++side)
+                {
+                    const uint32_t held = fight::discipline(side), own = fight::style(side);
+                    const bool first = own != wielder[side]; // (Soul Arena: the next opponent, in the same scene)
+                    if (held == 0 || (held == wields[side] && !first))
+                        continue;
+                    wielder[side] = own, wields[side] = held;
+                    if (first && own != kOlcadan)
+                        continue;
+                    const std::string kind = looks::weaponKind(held);
+                    log::line("player %d's fighter, %X, fights as %X (frame %u)", side + 1, own, held, g_frame);
+                    if (kind.empty())
+                        continue;
+                    const std::string name = !g_fighter[side].empty() ? g_fighter[side] : looks::characterName(own);
+                    speak((name.empty() ? "" : name + ": ") + kind + ".", false, "discipline"), wieldsAt = g_tick;
+                }
+            // What a chronicle's battle is fought under, shown on the fighters from here on: after "FIGHT!!", which would cut it off.
             if (!mission && ((fightAt != 0 && g_tick - fightAt < 300) || (onAt != 0 && g_tick - onAt > 60)))
             {
                 if (const std::string name = chronicles::battleMission(); !name.empty())

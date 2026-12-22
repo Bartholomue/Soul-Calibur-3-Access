@@ -21,6 +21,9 @@ namespace sc3a::looks
     // The name of a character by the game's number for them ("TAKI" for 3), as the select screen draws it; "" when not known.
     std::string characterName(uint32_t character);
 
+    // A character's kind of weapon, by the same number: "Tira's ring blade"; "" when not known.
+    std::string weaponKind(uint32_t character);
+
     // The weapon's name as it is said ("Kafziel 1P"), and the number the game has for who holds it
     // (select::Player::character): names such as "The Ancient" and "Soul Edge" are many weapons.
     std::string weapon(uint32_t character, const std::string &name);
