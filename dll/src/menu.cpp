@@ -116,6 +116,12 @@ namespace sc3a::menu
             {settings::EdgePlayer, "Edge Tracking",
              "Ring Edge Cues and Wall Cues follow player 1's fighter.",
              "Ring Edge Cues and Wall Cues follow player 2's fighter."},
+            {settings::GrabIndicator, "Grab Indicator", nullptr,
+             "One tick when a fighter comes within reach of the other's grab, from where they are, whatever they are doing. Its pitch says how they are, an octave "
+             "each: highest in the air, then standing, crouching, and lowest lying down. It ticks again only once they have left the reach."},
+            {settings::GrabView, "Grab View",
+             "Grab Indicator ticks when the opponent comes within reach of player 1's grab.",
+             "Grab Indicator ticks when player 1 comes within reach of the opponent's grab."},
         };
         constexpr Entry kAdvanced[] = {
             {settings::UpdateEngine, "Automatically update game engine",
@@ -123,6 +129,9 @@ namespace sc3a::menu
              "it. This counts from the next start.",
              "Each time it starts, Play SC3 Access looks for a newer Soulcalibur III Recomp, the PC version of the game, and asks "
              "before it updates. This counts from the next start."},
+            {settings::UpdateAccess, "Automatically update Access",
+             "Play SC3 Access doesn't look for a newer Soulcalibur III Access. This counts from the next start.",
+             "Each time it starts, Play SC3 Access looks for a newer Soulcalibur III Access, and asks before it updates. This counts from the next start."},
         };
         // A page to hear the fight's sounds on: each plays as it is come to, in its middle form if it has three; Left plays the low form and Right
         // the high one. Nothing is a setting here.
@@ -134,6 +143,7 @@ namespace sc3a::menu
         };
         constexpr Form kHeights[] = {{"Low", {}, tones::Low}, {"Mid", {}, tones::Mid}, {"High", {}, tones::High}};
         constexpr Form kDepths[] = {{"Nearer", {0.0f, -1.0f}, 0}, {"Level", {}, 0}, {"Further into the screen", {0.0f, 1.0f}, 0}};
+        constexpr Form kPostures[] = {{"Crouching", {}, -1}, {"Standing", {}, 0}, {"In the air", {}, 1}};
         struct Lesson
         {
             const char *name;
@@ -169,6 +179,10 @@ namespace sc3a::menu
             {"Player 2 Ping", tones::Ping2, kDepths, 0.5f, settings::Pings,
              "R3 in a match. The second note is higher than the first when player 2's fighter is further into the screen than the other, and lower "
              "when nearer. Here it comes from the right."},
+            {"Grab Range", tones::TickStanding, kPostures, 0.0f, settings::GrabIndicator,
+             "One tick: a fighter has come within reach of the other's grab. The pitch says how they are: crouching, standing or in the air."},
+            {"Grab Range, Lying Down", tones::TickLying, nullptr, 0.0f, settings::GrabIndicator,
+             "The lowest tick: the fighter within reach of the other's grab is lying down."},
             {"Ring Edge", tones::RingEdge, kDepths, 0.0f, settings::RingEdge,
              "Wind: an edge of the ring that can be fallen over is near. In a match it goes on for as long as it is, louder the closer it is, from the side it is on. "
              "It is higher when the edge is further into the screen than the fighter, and lower when nearer."},
@@ -222,6 +236,8 @@ namespace sc3a::menu
                 return on ? "Active" : "Startup";
             if (e.option == settings::EdgePlayer)
                 return on ? "Player 2" : "Player 1";
+            if (e.option == settings::GrabView)
+                return on ? "Opponent" : "Player";
             return onOff(e.option) ? (on ? "On" : "Off") : on ? "Automatic" : "Manual";
         }
 
@@ -290,6 +306,8 @@ namespace sc3a::menu
             return {};
         if (o == settings::RingEdge || o == settings::Walls)
             return {o == settings::Walls ? tones::Wall : tones::RingEdge, {}, settings::value(o)};
+        if (o == settings::GrabIndicator)
+            return {tones::TickStanding, {settings::on(settings::GrabView) ? -0.5f : 0.5f, 0.0f}, settings::value(o)};
         // From the left for player 1 and the right for player 2, as a match begins.
         const bool attack = o == settings::Attacks1 || o == settings::Attacks2;
         const bool stance = o == settings::Stance1 || o == settings::Stance2;

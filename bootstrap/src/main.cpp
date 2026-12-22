@@ -13,6 +13,7 @@
 //   Play SC3 Access.exe [--recomp <folder>] [--no-update] [--build-only] [--rebuild]
 #include "log.h"
 #include "overlay.h"
+#include "replace.h"
 #include "settings.h"
 #include "version.h"
 #include "speech.h"
@@ -32,6 +33,7 @@
 #include <thread>
 #include <mutex>
 #include <atomic>
+#include <filesystem>
 #include <regex>
 
 using namespace boot;
@@ -41,6 +43,7 @@ namespace speech = sc3a::speech;
 namespace
 {
     constexpr const char *kAccessVersion = SC3_ACCESS_VERSION;
+    constexpr const char *kAccessRepo = "Bartholomue/Soul-Calibur-3-Access", *kAccessZip = "SoulCalibur3Access";
     constexpr const char *kRecompRepo = "TheBozos/SoulCaliburIII_Recomp";
     constexpr const char *kRecompFolder = "SoulCaliburIII_Recomp";
     constexpr const char *kOldestRecomp = "0.8.0"; // plugins since 0.7.0, without which Access can't speak; in 0.7.0 the keyboard still plays the game behind the F2 window
@@ -66,8 +69,10 @@ namespace
 
     struct Release
     {
+        std::string title;   // whose: "Soulcalibur III Recomp"
         std::string version; // without the v
         std::string zipUrl, shaUrl, zipName;
+        std::string sha; // GitHub's own SHA-256 of the zip, for a release without a .sha256 file (ours)
         uint64_t zipSize = 0;
         bool found = false;
     };
@@ -96,31 +101,35 @@ namespace
         return readIni(join(p.source, "release.ini"))["version"];
     }
 
-    // GitHub's latest release: its version and the Windows zip with its .sha256.
-    Release latestRelease(std::string &error)
+    // GitHub's latest release of a repository: its version and the zip <name>-<version>.zip, with its .sha256 or GitHub's own.
+    Release latestRelease(const char *repo, const char *name, const char *title, std::string &error)
     {
         Release r;
+        r.title = title;
         std::string body;
-        if (!httpGet(std::string("https://api.github.com/repos/") + kRecompRepo + "/releases/latest", body, error))
+        if (!httpGet(std::string("https://api.github.com/repos/") + repo + "/releases/latest", body, error))
             return r;
         std::smatch m;
         if (std::regex_search(body, m, std::regex(R"re("tag_name"\s*:\s*"v?([^"]+)")re")))
             r.version = m[1];
-        // Each file of the release has a size, then its address: the address' last part is the file's name.
-        const std::string zip = std::string(kRecompFolder) + "-" + r.version + ".zip";
-        const std::regex field(R"re("(size|browser_download_url)"\s*:\s*"?([^",}\s]+))re");
+        // Each file of the release has a size and a digest, then its address: the address' last part is the file's name.
+        const std::string zip = std::string(name) + "-" + r.version + ".zip";
+        const std::regex field(R"re("(size|digest|browser_download_url)"\s*:\s*"?([^",}\s]+))re");
         uint64_t size = 0;
+        std::string digest;
         for (auto it = std::sregex_iterator(body.begin(), body.end(), field); it != std::sregex_iterator(); ++it)
         {
-            const std::string value = (*it)[2], name = value.substr(value.rfind('/') + 1);
+            const std::string value = (*it)[2], file = value.substr(value.rfind('/') + 1);
             if ((*it)[1] == "size")
-                size = std::strtoull(value.c_str(), nullptr, 10);
-            else if (name == zip)
-                r.zipName = zip, r.zipUrl = value, r.zipSize = size;
-            else if (name == zip + ".sha256")
+                size = std::strtoull(value.c_str(), nullptr, 10), digest.clear();
+            else if ((*it)[1] == "digest")
+                digest = value.rfind("sha256:", 0) == 0 ? value.substr(7) : std::string();
+            else if (file == zip)
+                r.zipName = zip, r.zipUrl = value, r.zipSize = size, r.sha = digest;
+            else if (file == zip + ".sha256")
                 r.shaUrl = value;
         }
-        r.found = !r.version.empty() && !r.zipUrl.empty() && !r.shaUrl.empty();
+        r.found = !r.version.empty() && !r.zipUrl.empty() && (!r.shaUrl.empty() || r.sha.size() == 64);
         if (!r.found)
             error = "the latest release has no Windows zip";
         return r;
@@ -132,16 +141,16 @@ namespace
         makeDirs(p.download);
         const std::string zip = join(p.download, r.zipName), sha = zip + ".sha256";
         std::string error;
-        if (!httpDownload(r.shaUrl, sha, nullptr, error))
+        if (!r.shaUrl.empty() && !httpDownload(r.shaUrl, sha, nullptr, error))
         {
             slog::line("download %s: %s", r.shaUrl.c_str(), error.c_str());
-            message("The checksum of Soulcalibur III Recomp " + r.version + " could not be downloaded: " + error, true);
+            message("The checksum of " + r.title + " " + r.version + " could not be downloaded: " + error, true);
             return {};
         }
-        const std::string want = lower(readFile(sha).substr(0, 64));
+        const std::string want = lower(r.shaUrl.empty() ? r.sha : readFile(sha).substr(0, 64));
         if (!isFile(zip) || sha256File(zip) != want)
         {
-            task("Downloading Soulcalibur III Recomp " + r.version + ".");
+            task("Downloading " + r.title + " " + r.version + ".");
             int lastTenth = -1;
             const bool ok = httpDownload(r.zipUrl, zip, [&](uint64_t done, uint64_t total) {
                 if (total == 0)
@@ -156,7 +165,7 @@ namespace
             if (!ok)
             {
                 slog::line("download %s: %s", r.zipUrl.c_str(), error.c_str());
-                message("Soulcalibur III Recomp could not be downloaded: " + error, true);
+                message(r.title + " could not be downloaded: " + error, true);
                 return {};
             }
             slog::line("downloaded %s", zip.c_str());
@@ -166,11 +175,51 @@ namespace
         {
             slog::line("%s: SHA-256 %s, the release says %s", zip.c_str(), got.c_str(), want.c_str());
             DeleteFileW(wide(zip).c_str());
-            message("The download of Soulcalibur III Recomp is damaged (its checksum does not match). Start again to "
+            message("The download of " + r.title + " is damaged (its checksum does not match). Start again to "
                     "download it again.", true);
             return {};
         }
         return zip;
+    }
+
+    // Windows' own tar (bsdtar, since Windows 10 1803) reads zips; another tar.exe on PATH (Git's GNU tar) does not.
+    bool unpack(const std::string &zip, const std::string &into)
+    {
+        std::string out;
+        wchar_t sys[MAX_PATH];
+        const UINT n = GetSystemDirectoryW(sys, MAX_PATH);
+        const std::string tar = n > 0 && n < MAX_PATH ? join(utf8(std::wstring(sys, n)), "tar.exe") : std::string("tar.exe");
+        const int code = run(tar, {"-xf", zip, "-C", into}, into, [&](const std::string &l) { out += l + "\n"; });
+        if (code != 0)
+            slog::line("tar exit %d: %s", code, out.c_str());
+        return code == 0;
+    }
+
+    // A newer Access over this one. True: the files are the new version's, which has to be started in our place.
+    bool updateAccess(const Paths &p, const Release &r)
+    {
+        const std::string zip = downloadRelease(p, r);
+        if (zip.empty())
+            return false;
+        window::status("Installing the update.");
+        window::canStop(false);
+        const std::string fresh = join(p.download, "new"), files = join(fresh, kAccessZip);
+        std::error_code ec;
+        std::filesystem::remove_all(wide(fresh), ec);
+        std::string error;
+        bool ok = makeDirs(fresh) && unpack(zip, fresh);
+        if (!ok || !isFile(join(files, "Play SC3 Access.exe")) || !isFile(join(files, "SC3Access\\SC3Access.dll")))
+            ok = false, error = "it could not be unpacked";
+        else
+            ok = replaceFiles(files, p.root, error);
+        std::filesystem::remove_all(wide(fresh), ec);
+        DeleteFileW(wide(zip).c_str());
+        window::canStop(true);
+        if (!ok)
+            message("The update could not be installed: " + error + ". The version you had is still there.", true);
+        else
+            slog::line("replaced by Access %s", r.version.c_str());
+        return ok;
     }
 
     // A new install: the zip unpacked beside this exe (its top folder is SoulCaliburIII_Recomp).
@@ -181,17 +230,11 @@ namespace
             return false;
         task("Unpacking.");
         window::canStop(false); // half of it would pass for an install
-        std::string out;
-        // Windows' own tar (bsdtar, since Windows 10 1803) reads zips; another tar.exe on PATH (Git's GNU tar) does not.
-        wchar_t sys[MAX_PATH];
-        const UINT n = GetSystemDirectoryW(sys, MAX_PATH);
-        const std::string tar = n > 0 && n < MAX_PATH ? join(utf8(std::wstring(sys, n)), "tar.exe") : std::string("tar.exe");
-        const int code = run(tar, {"-xf", zip, "-C", p.root}, p.root, [&](const std::string &l) { out += l + "\n"; });
+        const bool ok = unpack(zip, p.root);
         window::canStop(true);
-        if (code != 0 || !isFile(join(p.source, "release.ini")))
+        if (!ok || !isFile(join(p.source, "release.ini")))
         {
-            slog::line("tar exit %d: %s", code, out.c_str());
-            message("Soulcalibur III Recomp could not be unpacked (tar exit " + std::to_string(code) + ").", true);
+            message("Soulcalibur III Recomp could not be unpacked.", true);
             return false;
         }
         slog::line("installed the recomp %s in %s", r.version.c_str(), p.recomp.c_str());
@@ -435,7 +478,10 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     if (selftest) // no dialogs, no downloads: what would be done, in the log
     {
         std::string err;
-        const Release r = latestRelease(err);
+        const Release own = latestRelease(kAccessRepo, kAccessZip, "Soulcalibur III Access", err);
+        slog::line("selftest: latest Access %s zip %s (%llu bytes) sha %s %s", own.version.c_str(), own.zipUrl.c_str(),
+                   static_cast<unsigned long long>(own.zipSize), own.sha.c_str(), err.c_str());
+        const Release r = latestRelease(kRecompRepo, kRecompFolder, "Soulcalibur III Recomp", err);
         slog::line("selftest: latest %s zip %s (%llu bytes) sha %s %s", r.version.c_str(), r.zipUrl.c_str(),
                    static_cast<unsigned long long>(r.zipSize), r.shaUrl.c_str(), err.c_str());
         slog::line("selftest: installed recomp %s", installedVersion(p).c_str());
@@ -447,18 +493,48 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     }
 
     return window::run(p.root, [&]() -> int {
+        sc3a::settings::load(join(p.access, ""));
+        // 0. Access itself: a newer one takes our place, and is started instead of us. First, as it may want a newer recomp.
+        clearOld(p.root);
+        if (!noUpdate && !buildOnly && sc3a::settings::on(sc3a::settings::UpdateAccess))
+        {
+            window::status("Looking for a newer Soulcalibur III Access.");
+            std::string why;
+            const Release own = latestRelease(kAccessRepo, kAccessZip, "Soulcalibur III Access", why);
+            slog::line("latest Access: %s %s", own.found ? own.version.c_str() : "-", why.c_str());
+            if (own.found && compareVersions(own.version, kAccessVersion) > 0)
+            {
+                const Answer a = ask("Soulcalibur III Access " + own.version + " is out (you have " + kAccessVersion +
+                                     ").\n\nUpdate now? Yes updates, and your settings are kept. No keeps your version, and stops looking for updates: to turn "
+                                     "that on again, see Advanced in the settings of Soulcalibur III Access. Cancel asks again next time.",
+                                     true);
+                if (stopped()) // (the answer isn't the player's then)
+                    return finish(1);
+                if (a == Answer::No)
+                    sc3a::settings::set(sc3a::settings::UpdateAccess, 0);
+                else if (a == Answer::Yes && updateAccess(p, own))
+                {
+                    finish(0);
+                    if (start(join(p.root, "Play SC3 Access.exe"), args, p.root))
+                        return 0;
+                    message("The update is installed. Start Play SC3 Access.exe again.");
+                    return 0;
+                }
+            }
+            if (stopped())
+                return finish(1);
+        }
         // 1. The recomp: installed, or downloaded now; updated when GitHub has a newer one.
         // With the settings' "Automatically update game engine" off, GitHub is asked only when there is no recomp, or one older
         // than kOldestRecomp.
         std::string have = installedVersion(p), error;
         Release latest;
-        sc3a::settings::load(join(p.access, ""));
         const bool tooOld = !have.empty() && compareVersions(have, kOldestRecomp) < 0;
         const bool needed = have.empty() || tooOld;
         if (!noUpdate && (needed || sc3a::settings::on(sc3a::settings::UpdateEngine)))
         {
             window::status("Looking for a newer Soulcalibur III Recomp.");
-            latest = latestRelease(error);
+            latest = latestRelease(kRecompRepo, kRecompFolder, "Soulcalibur III Recomp", error);
             slog::line("latest recomp: %s %s", latest.found ? latest.version.c_str() : "-", error.c_str());
         }
         if (stopped())
@@ -552,11 +628,19 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
             else if (!sameRelease(p.source, p.game)) // (an update nearly always has the textures converted again)
                 task("Building the updated game. This can take about 15 minutes.");
             else if (changed)
-                task("Bringing the game up to date. This takes a minute or two.");
+                task(moved(p.build) ? "Building the game again, as its folder has moved. This can take about 15 minutes."
+                                    : "Bringing the game up to date. This takes a minute or two.");
             else
                 window::status("Bringing the game up to date.");
             if (!build(p, disc, rebuild))
-                return finish(1);
+            {
+                // After an update that couldn't be built the game of before is still there, and can be played.
+                const std::string old = readIni(join(p.game, "built_from.ini"))["version"];
+                if (stopped() || buildOnly || !built || !whole(p.build) || compareVersions(old, kOldestRecomp) < 0 ||
+                    ask("The game you had before, from Soulcalibur III Recomp " + old + ", is still there. Play it now? The next start tries to build the new one again.") != Answer::Yes)
+                    return finish(1);
+                slog::line("playing the game of before, %s", old.c_str());
+            }
         }
         if (!putPlugin(p))
             return finish(1);

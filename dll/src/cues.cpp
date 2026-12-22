@@ -13,14 +13,17 @@
 #include <cmath>
 #include <cstdlib>
 #include <initializer_list>
+#include <iterator>
 #include <string>
 
 namespace sc3a::cues
 {
     namespace
     {
+#include "grab_reaches.inc"
+
         // docs/GAME.md, "Fight state" and "A fighter's attack"
-        constexpr uint32_t kMove = 0x312, kMoveFrame = 0x314, kAnimation = 0x318, kCrouching = 0x216E, kCharacter = 0x4034, kAt = 0x1450, kOut = 0x37CC, kMostHealth = 0x37E0;
+        constexpr uint32_t kMove = 0x312, kMoveFrame = 0x314, kAnimation = 0x318, kCrouching = 0x216E, kCharacter = 0x4034, kAt = 0x1450, kOut = 0x37CC, kLying = 0x216F, kJumping = 0x2170, kThrown = 0x217E, kMostHealth = 0x37E0;
         constexpr uint32_t kRecords = 0x10, kGroups = 0x18, kMoves = 0x28, kMoveSize = 0x40, kScript = 0x38, kAttack = 0x3C, kRecordSize = 0x58; // a character's file
         constexpr uint32_t kWhom = 0x32, kStrikes = 0x36, kHow = 0x4E;
         constexpr uint16_t kNoMove = 0xFFFF;
@@ -221,6 +224,34 @@ namespace sc3a::cues
             f.crouched = 0;
         }
 
+        // The Grab Indicator: whether the one who could be grabbed is within the other's reach. Sounded as they come into it, whatever they are doing.
+        bool g_inReach = false;
+
+        void grabRange()
+        {
+            const int volume = settings::value(settings::GrabIndicator), side = settings::on(settings::GrabView) ? 0 : 1; // who could be grabbed
+            const uint32_t a = guest::fighter(0), b = guest::fighter(1);
+            const float apart = std::hypot(guest::f32(a + kAt) - guest::f32(b + kAt), guest::f32(a + kAt + 8) - guest::f32(b + kAt + 8));
+            if (volume == 0 || !std::isfinite(apart) || guest::u32(a + kOut) != 0 || guest::u32(b + kOut) != 0)
+            {
+                g_inReach = false;
+                return;
+            }
+            // A body sways by some centimetres as it stands: one who does so at the end of the reach has not left it.
+            constexpr float kSway = 0.15f;
+            const float reach = grabReach(fight::style(0), fight::style(1));
+            const bool was = g_inReach;
+            g_inReach = apart <= (was ? reach + kSway : reach);
+            if (!g_inReach || was)
+                return;
+            const uint32_t at = guest::fighter(side);
+            const int tone = guest::u8(at + kLying) != 0                                       ? tones::TickLying
+                             : guest::u8(at + kJumping) != 0 || guest::u8(at + kThrown) != 0 ? tones::TickInAir
+                             : guest::u8(at + kCrouching) != 0                                 ? tones::TickCrouching
+                                                                                               : tones::TickStanding;
+            sound(tone, placeOf(side), volume, player(side), " (" + std::to_string(apart) + " of " + std::to_string(reach) + ")");
+        }
+
         // Which way the camera looks along the ground, and what is right on the screen: (x, z) of length 1.
         struct Camera
         {
@@ -346,6 +377,14 @@ namespace sc3a::cues
         return p;
     }
 
+    float grabReach(uint32_t one, uint32_t other)
+    {
+        const auto place = [](uint32_t character) { return static_cast<size_t>(std::find(std::begin(kGrabbers), std::end(kGrabbers), character) - std::begin(kGrabbers)); };
+        const size_t a = place(one), b = place(other);
+        constexpr float kUsual = 1.8f; // somebody we don't know
+        return a < std::size(kGrabbers) && b < std::size(kGrabbers) ? static_cast<float>(kGrabReaches[a][b]) / 100.0f : kUsual;
+    }
+
     float loudnessAt(float distance)
     {
         const float near = std::clamp((kFarthest - distance) / (kFarthest - kClosest), 0.0f, 1.0f);
@@ -366,7 +405,7 @@ namespace sc3a::cues
         surroundings(fighting && guest::u32(phase + guest::kPause) == 0);
         if (!fighting)
         {
-            g_fighter[0] = g_fighter[1] = {};
+            g_fighter[0] = g_fighter[1] = {}, g_inReach = false;
             return;
         }
         if (guest::u32(phase + guest::kPause) != 0)
@@ -377,6 +416,7 @@ namespace sc3a::cues
             stance(side, g_fighter[side]);
             health(side, g_fighter[side]);
         }
+        grabRange();
     }
 
     void ping(int side)

@@ -54,7 +54,7 @@ namespace sc3a::movelist
     }
 
     // The move list's icons: 24-32 arrows (numpad 1-9), 33-36 A B K G, 37-45 hollow arrows (hold the direction),
-    // 46-49 dark buttons (hold the button: 47 seen, the others by their order).
+    // 46-49 dark buttons (hold the button).
     std::string iconWords(int n)
     {
         static const char *const buttons[] = {"A", "B", "K", "G"};
@@ -99,7 +99,7 @@ namespace sc3a::movelist
         };
         for (size_t i = 0; i < raw.size(); ++i)
         {
-            const char c = raw[i];
+            const char c = raw[i] == '\n' ? ' ' : raw[i]; // a command of two lines
             if (raw.compare(i, 2, "$Q") == 0 && i + 2 < raw.size() && std::isdigit(static_cast<unsigned char>(raw[i + 2])))
             {
                 flush();
@@ -131,6 +131,11 @@ namespace sc3a::movelist
                 text.clear();
                 if (!out.empty() && out.back() != ',' && out.back() != '+')
                     out += ',';
+            }
+            else if (c == '\x19') // the Legend's "Neutral": the directional button let go
+            {
+                flush();
+                word("neutral");
             }
             else if (c == '_')
             {
@@ -175,15 +180,29 @@ namespace sc3a::movelist
 
     std::string spokenLevels(const std::string &raw)
     {
-        // Each byte one hit's level, as the list draws it: 01 H, 11 M, 21 SL, 29 L, 34 a throw (Zasalamel's list,
-        // matched with screenshots). Others are not known yet: no levels said rather than wrong ones.
+        // Each byte one hit's level, as the list draws it: the signs of the HELP page's Legend, in its order. The lists of all 25 characters have
+        // no other. (Any other: no levels said rather than wrong ones.)
         std::string out;
         for (unsigned char b : raw)
         {
-            const char *w = b == 0x01 ? "high" : b == 0x11 ? "mid" : b == 0x21 ? "special low" : b == 0x29 ? "low" : b == 0x34 ? "throw" : nullptr;
+            const char *w = b == 0x01 ? "high" : b == 0x11 ? "mid" : b == 0x19 ? "special mid" : b == 0x21 ? "special low" : b == 0x29 ? "low" : b == 0x34 ? "throw" : nullptr;
             if (w == nullptr)
                 return {};
             out += (out.empty() ? "" : ", ") + std::string(w);
+        }
+        return out;
+    }
+
+    std::string spokenProperties(const std::string &raw)
+    {
+        // The rest of the Legend's signs, which stand below the levels, a line each.
+        std::string out;
+        for (char b : raw)
+        {
+            const char *w = b == '9' ? "unblockable" : b == 'A' ? "attack throw" : b == 'I' ? "special movement" : b == 'Q' ? "guard break" : b == 'Y' ? "guard impact"
+                            : b == 'a' ? "switch to stance" : nullptr;
+            if (w != nullptr)
+                out += (out.empty() ? "" : ", ") + std::string(w);
         }
         return out;
     }
@@ -225,16 +244,19 @@ namespace sc3a::movelist
             if (index >= count)
                 return true; // between states: wait
             const uint32_t n = u16(list + 4 + 6 * index + 4);
-            std::string command, name, levels;
+            std::string command, name, levels, properties;
             if (n == 0 || !moveString(n - 1, command) || !moveString(n, name) || !moveString(n + 1, levels))
                 return false;
             key += std::to_string(index);
             words = name;
-            const std::string c = spokenCommand(command), l = spokenLevels(levels);
+            moveString(n + 2, properties); // none: nothing said of them
+            const std::string c = spokenCommand(command), l = spokenLevels(levels), p = spokenProperties(properties);
             if (!c.empty())
                 words += ". " + c;
             if (!l.empty())
                 words += ". " + l;
+            if (!p.empty())
+                words += (l.empty() ? ". " : ", ") + p;
             words += ".";
         }
         if (key == g_lastKey)

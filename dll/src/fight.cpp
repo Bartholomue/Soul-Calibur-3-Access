@@ -61,11 +61,32 @@ namespace sc3a::fight
         return scene == guest::kFightScene && !demo(scene) && at != 0 && guest::usaDisc() && rounds(guest::u32(at));
     }
 
+    bool demonstration(uint32_t scene) { return demo(scene); }
+
     bool prompts(uint32_t scene)
     {
+        const uint32_t at = guest::g_host.addr_fight_phase;
+        return scene != guest::kFightScene || at == 0 || (!rounds(guest::u32(at)) && !tutorialMenus(scene));
+    }
+
+    bool tutorialMenus(uint32_t scene)
+    {
         constexpr uint32_t kTutorialMenus = 0x1B;
-        const uint32_t at = guest::g_host.addr_fight_phase, phase = at != 0 ? guest::u32(at) : 0;
-        return scene != guest::kFightScene || at == 0 || (!rounds(phase) && phase != kTutorialMenus);
+        const uint32_t at = guest::g_host.addr_fight_phase;
+        return scene == guest::kFightScene && at != 0 && guest::u32(at) == kTutorialMenus;
+    }
+
+    bool lesson(uint32_t scene)
+    {
+        constexpr uint32_t kLesson = 0x57E6E8, kStep = 0x62, kResult = 0xA; // docs/GAME.md, "The Tutorial's lessons"
+        const uint32_t at = guest::g_host.addr_fight_phase;
+        if (scene != guest::kFightScene || !guest::usaDisc() || at == 0 || !rounds(guest::u32(at))) // (not its menus)
+            return false;
+        uint32_t t = guest::u32(guest::kRootTask);
+        for (int n = 0; n < guest::kMaxTasks && guest::isPointer(t); ++n, t = guest::u32(t))
+            if (guest::u32(t + 0x4C) == kLesson)
+                return guest::u16(t + kStep) < kResult;
+        return false;
     }
 
     int health(int side)

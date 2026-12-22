@@ -46,6 +46,9 @@ namespace boot
     bool runAndWait(const std::string &program, const std::vector<std::string> &args, const std::string &cwd,
                     const std::map<std::string, std::string> &env, uint32_t &exitCode, std::string &error);
 
+    // Starts a program and doesn't wait for it: the new version of this one.
+    bool start(const std::string &program, const std::vector<std::string> &args, const std::string &cwd);
+
     enum class Answer { Yes, No, Cancel };
     void message(const std::string &text, bool error = false);
     Answer ask(const std::string &text, bool withCancel = false);

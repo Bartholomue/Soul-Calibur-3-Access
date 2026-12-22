@@ -11,6 +11,9 @@ namespace sc3a::looks
     // By the names the screen shows: "TAKI" and "COSTUME 1". "EDIT COLOR 1" is costume 1 in the player's own colours.
     std::string character(const std::string &name, const std::string &costume);
 
+    // What a color of Standard Character Color Edit is on: "ZASALAMEL. EDIT COLOR 1", as its page is headed, and 0 to 2 for A to C.
+    std::string colored(const std::string &heading, size_t color);
+
     // What a picture of the Museum's Art Gallery shows (looks_gallery.inc), by its category (museum::State: 0 Hi-Res to 4 Special) and its
     // number in it, from 1.
     std::string galleryPicture(uint32_t category, uint32_t number);

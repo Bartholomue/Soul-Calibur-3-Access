@@ -288,6 +288,28 @@ namespace sc3a::chronicles
         return now.empty() || still < 90 ? std::string() : now + ".";
     }
 
+    std::string grades(const std::string &help)
+    {
+        static const std::string kStart = "Field Map: ";
+        if (help.compare(0, kStart.size(), kStart) != 0)
+            return {};
+        std::string out, what, word;
+        for (size_t i = kStart.size(); i <= help.size(); ++i)
+        {
+            if (i < help.size() && help[i] != ' ')
+            {
+                word += help[i];
+                continue;
+            }
+            if (word.size() == 1 && !what.empty()) // the grade
+                out += (out.empty() ? "" : " ") + what + ": " + word + ".", what.clear();
+            else if (!word.empty())
+                what += (what.empty() ? "" : " ") + word;
+            word.clear();
+        }
+        return out;
+    }
+
     std::vector<std::string> placeNames(const std::vector<std::pair<float, float>> &at)
     {
         std::vector<std::string> names(at.size());
@@ -331,6 +353,8 @@ namespace sc3a::chronicles
         constexpr uint32_t kUnits = 0x5370B0, kUnitSize = 0xF0, kMaxUnits = 20;
         constexpr uint32_t kBases = 0x538374, kBaseSize = 0x4C, kMaxBases = 20;
         constexpr uint32_t kNodeSize = 0x68, kNoNode = 0xFFFFu;
+        // What loses each chronicle (docs/GAME.md): 4 bytes each, how many conditions, then their kinds; the chronicle being played.
+        constexpr uint32_t kLosses = 0x5A7BA0, kLossRows = 21, kBridgeLost = 2, kBridge = 0x29, kGame = 0x5324D0, kChronicle = 0x12CB0;
         constexpr uint32_t kMissions = 0x59B6B4, kMissionNames = 0x59D7D0, kMissionTexts = 0x4B2530;
         constexpr uint32_t kRoute = 0x537000; // the route being chosen
         constexpr uint32_t kRouteCount = 0x5370AC, kPointer = 0x536FF0;
@@ -356,7 +380,7 @@ namespace sc3a::chronicles
         struct Base
         {
             uint32_t node = kNoNode;
-            bool ours = false, main = false;
+            bool ours = false, main = false, bridge = false; // bridge: the chronicle is lost with it
             uint32_t level = 0, durability = 0, most = 0, inside = 0;
             float x = 0, z = 0;
             std::string place; // "north-east"
@@ -420,6 +444,19 @@ namespace sc3a::chronicles
             return out;
         }
 
+        // Whether losing the bridge's stronghold loses this chronicle ("Loss of the bridge stronghold."): only the fifth, on the USA disc.
+        bool bridgeCounts()
+        {
+            const uint32_t game = u32(kGame), chronicle = guest::isPointer(game) ? u32(game + kChronicle) : kLossRows;
+            if (chronicle >= kLossRows)
+                return false;
+            const uint32_t row = kLosses + chronicle * 4, count = u8(row);
+            for (uint32_t k = 1; k <= count && k < 4; ++k)
+                if (u8(row + k) == kBridgeLost)
+                    return true;
+            return false;
+        }
+
         bool readField(Field &f)
         {
             uint32_t a = u32(guest::kRootTask), map = 0;
@@ -438,6 +475,7 @@ namespace sc3a::chronicles
             f.nodes = u32(map + 0x5C) + 0x1C;
             f.clock = u32(map + 0x78);
             std::vector<std::pair<float, float>> where;
+            const bool bridge = bridgeCounts();
             for (uint32_t i = 0; i < kMaxBases; ++i)
             {
                 const uint32_t b = kBases + i * kBaseSize;
@@ -446,6 +484,7 @@ namespace sc3a::chronicles
                 if (!guest::isPointer(u32(b)) || base.node == kNoNode)
                     break;
                 base.main = f.node(base.node).kind() == 1;
+                base.bridge = bridge && u16(f.node(base.node).address + 0x24) == kBridge;
                 base.ours = u32(b + 0x30) == 0;
                 base.level = u32(b + 4), base.durability = u32(b + 8), base.most = u32(b + 0xC), base.inside = u32(b + 0x10);
                 base.mission = missionName(u16(f.node(base.node).address + 0x2A), base.level, !base.ours);
@@ -490,9 +529,11 @@ namespace sc3a::chronicles
 
         // ---- in words
 
+        // "main", "bridge": those that a chronicle can be lost with; the others by their place.
+        std::string which(const Base &b) { return b.main ? "main" : b.bridge ? "bridge" : b.place; }
         std::string baseName(const Base &b)
         {
-            return std::string(b.ours ? "your " : "enemy ") + (b.main ? "main" : b.place) + " stronghold";
+            return (b.ours ? "your " : "enemy ") + which(b) + " stronghold";
         }
         std::string capital(std::string s)
         {
@@ -700,8 +741,11 @@ namespace sc3a::chronicles
             {
                 std::string list, main;
                 for (const Base &b : f.bases)
-                    if (b.ours == ours && b.main)
-                        main = "the main one " + std::string(b.place == "central" ? "in the center" : "in the " + b.place);
+                    if (b.ours == ours && (b.main || b.bridge))
+                    {
+                        const std::string one = "the " + which(b) + " one " + (b.place == "central" ? "in the center" : "in the " + b.place);
+                        main = main.empty() ? one : b.main ? one + ", " + main : main + ", " + one;
+                    }
                     else if (b.ours == ours)
                         list += (list.empty() ? "" : ", ") + b.place;
                 if (!main.empty())
@@ -1173,7 +1217,7 @@ namespace sc3a::chronicles
                 continue;
             }
             Held &h = was->second;
-            const std::string name = b.main ? std::string("main stronghold") : b.place + " stronghold";
+            const std::string name = which(b) + " stronghold";
             if (h.ours != b.ours)
                 say.push_back({b.ours ? "The " + name + " is yours." : "The " + name + " is lost.", false});
             else if (b.ours && b.durability < h.durability)

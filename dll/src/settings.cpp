@@ -53,7 +53,10 @@ namespace sc3a::settings
             {"sound_effects", "ring_edge_cues", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
             {"sound_effects", "wall_cues", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
             {"sound_effects", "edge_tracking", "player_1", "player_2", 0, 1, 0},
+            {"sound_effects", "grab_indicator", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
+            {"sound_effects", "grab_view", "player", "opponent", 0, 1, 0},
             {"advanced", "automatically_update_game_engine", "off", "on", 0, 1, 1},
+            {"advanced", "automatically_update_access", "off", "on", 0, 1, 1},
         };
 
         std::wstring g_path;

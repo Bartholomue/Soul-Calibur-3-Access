@@ -160,9 +160,7 @@ namespace sc3a::engine
             if (value == 0)
                 return "Engine settings closed";
             const std::string also = bindings::words(bindings::kSettingsWindow);
-            return "Engine settings opened. The game gets no buttons meanwhile. L1 and R1 change the section, Right goes into it and "
-                   "Left back. F2" +
-                   (also.empty() ? std::string() : " or " + also) + " closes them.";
+            return "Engine settings. L1, R1: section. Right: enter. Left: back. F2" + (also.empty() ? std::string() : " or " + also) + ": close.";
         }
         case SC3A_WIN_FRAME_RATE: return value == 0 ? "Frame rate display off" : "Frame rate display on";
         case SC3A_WIN_MODE: return value == 0 ? "Window" : value == 1 ? "Full screen" : "Full screen, borderless";

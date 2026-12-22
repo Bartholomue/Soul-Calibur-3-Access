@@ -15,9 +15,18 @@ namespace sc3a::fight
     // L3 and R3 say the health then.
     bool match(uint32_t scene);
 
+    // The title screen's demo fight, which comes by itself.
+    bool demonstration(uint32_t scene);
+
     // Whether buttons drawn at the top of the screen can be a quick-time prompt: not while a round or a lesson of the Tutorial is on, nor in its
     // menus (its trainer's words have such pictures).
     bool prompts(uint32_t scene);
+
+    // The Tutorial's courses and lessons are on the screen.
+    bool tutorialMenus(uint32_t scene);
+
+    // A lesson of the Tutorial is on, from its first words to the end of the try: the words in font 0 are the trainer's, or the task's. USA only.
+    bool lesson(uint32_t scene);
 
     // A fighter's health (side 0: player 1's, the left bar; 1: player 2's), rounded: 240 at the start of a usual round. 0 when
     // none is left; never 0 while some is.

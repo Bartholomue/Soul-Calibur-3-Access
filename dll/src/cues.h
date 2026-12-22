@@ -30,6 +30,9 @@ namespace sc3a::cues
     };
     tones::Place place(const Seen &fighter, const Seen &other, float apart);
 
+    // From how far one character's grab catches another (their numbers, fight::style()), in metres from fighter to fighter as the button is pressed.
+    float grabReach(uint32_t one, uint32_t other);
+
     // The ring's edge or a wall: how loud from this far (0 to 1), and its place, from the way to it along the ground and the camera's.
     float loudnessAt(float distance);
     tones::Place placeAlong(float x, float z, const float (&right)[2], const float (&ahead)[2]);

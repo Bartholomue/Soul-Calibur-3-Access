@@ -36,7 +36,10 @@ namespace sc3a::settings
         RingEdge,   // the volumes of the sounds that go on near the ring's edge and a wall (ring.h): "Ring Edge Cues"
         Walls,      // "Wall Cues"
         EdgePlayer, // "Edge Tracking": whose fighter those two follow: on: player 2's, off: player 1's
+        GrabIndicator, // the volume of its tick
+        GrabView,   // "Grab View": whose grab's reach is ticked for: on: the opponent's (player 2's), off: the player's
         UpdateEngine, // the bootstrapper asks GitHub for a newer recomp at each start
+        UpdateAccess, // and for a newer version of this
         Options
     };
     constexpr int kQuickTimeMost = 8, kQuickTimeDefault = 0;

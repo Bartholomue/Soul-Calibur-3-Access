@@ -1,5 +1,6 @@
 #include "creator.h"
 #include "guest.h"
+#include "looks.h"
 
 #include <algorithm>
 #include <cmath>
@@ -433,6 +434,10 @@ namespace sc3a::creator
                                  : t.pageKind == kColours ? "Colors"
                                  : t.pageKind == kFace    ? "Face and voice"
                                                           : "Finish";
+            // Its PROFILE panel, "SEX: FEMALE", "JOB: BARBARIAN", are labels: worded as in the list of characters.
+            if (t.pageKind == kFinish)
+                if (const uint32_t job = u8(t.editor + 0x5E); job < std::size(kJobs))
+                    v.prompt = std::string(gender == 1 ? "FEMALE " : "MALE ") + kJobs[job];
             if (t.row.task == 0)
                 return Result::Wait;
             for (int k = 0; k < 2; ++k)
@@ -572,6 +577,7 @@ namespace sc3a::creator
             if (editor && v.label.size() == 1 && v.label[0] >= 'A' && v.label[0] <= 'C')
             {
                 v.value = costumeColour(static_cast<uint32_t>(v.label[0] - 'A'));
+                v.about = looks::colored(who, static_cast<size_t>(v.label[0] - 'A'));
                 if (u32(kPaletteShut) == 0)
                     v.place += " palette", v.label = "Palette";
             }
@@ -957,16 +963,16 @@ namespace sc3a::creator
                                : light > 0.47f ? "dark brown"
                                                : "very dark brown";
             if (chroma < 0.06f)
-                return light > 0.92f ? "white" : light > 0.75f ? "light grey" : light > 0.55f ? "grey" : "dark grey";
+                return light > 0.92f ? "white" : light > 0.75f ? "light gray" : light > 0.55f ? "gray" : "dark gray";
             if (chroma <= 0.34f)
                 return tone;
             return light > 0.74f ? "rosy" : light > 0.66f ? "light reddish tan" : std::string("reddish ") + tone;
         }
         if (chroma < 0.07f || (light > 0.94f && chroma < 0.12f))
             return light > 0.93f   ? "white"
-                   : light > 0.72f ? "light grey"
-                   : light > 0.42f ? "grey"
-                   : light > 0.14f ? "dark grey"
+                   : light > 0.72f ? "light gray"
+                   : light > 0.42f ? "gray"
+                   : light > 0.14f ? "dark gray"
                                    : "black";
         const bool dark = high < 0.62f, pastel = low > 0.62f, washed = chroma / high < 0.45f;
         // Orange and yellow have other names when dark or washed out.
