@@ -224,7 +224,8 @@ namespace sc3a::cues
             f.crouched = 0;
         }
 
-        // The Grab Indicator: whether the one who could be grabbed is within the other's reach. Sounded as they come into it, whatever they are doing.
+        // The Grab Indicator: whether the one who could be grabbed is within the other's reach. Sounded as they come into it and as they leave it, whatever they
+        // are doing, from where the one whose grab it is stands (the user, 2026-12-22).
         bool g_inReach = false;
 
         void grabRange()
@@ -239,17 +240,17 @@ namespace sc3a::cues
             }
             // A body sways by some centimetres as it stands: one who does so at the end of the reach has not left it.
             constexpr float kSway = 0.15f;
-            const float reach = grabReach(fight::style(0), fight::style(1));
+            const float reach = grabReach(fight::style(1 - side), fight::style(side));
             const bool was = g_inReach;
             g_inReach = apart <= (was ? reach + kSway : reach);
-            if (!g_inReach || was)
+            if (g_inReach == was)
                 return;
             const uint32_t at = guest::fighter(side);
             const int tone = guest::u8(at + kLying) != 0                                       ? tones::TickLying
                              : guest::u8(at + kJumping) != 0 || guest::u8(at + kThrown) != 0 ? tones::TickInAir
                              : guest::u8(at + kCrouching) != 0                                 ? tones::TickCrouching
                                                                                                : tones::TickStanding;
-            sound(tone, placeOf(side), volume, player(side), " (" + std::to_string(apart) + " of " + std::to_string(reach) + ")");
+            sound(was ? tone - tones::TickLying + tones::OutLying : tone, placeOf(1 - side), volume, player(side), " (" + std::to_string(apart) + " of " + std::to_string(reach) + ")");
         }
 
         // Which way the camera looks along the ground, and what is right on the screen: (x, z) of length 1.

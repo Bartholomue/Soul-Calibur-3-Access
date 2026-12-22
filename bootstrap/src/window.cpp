@@ -222,6 +222,14 @@ namespace boot::window
         if (other == nullptr || !IsWindowVisible(other))
             return false;
         SetForegroundWindow(GetLastActivePopup(other));
+        // One that has just updated Access and started us in its place is closing: its window goes in a moment, and quitting for it would leave
+        // nothing running. (One that starts the game only hides its window: that is still there.)
+        for (int waited = 0; waited < 2000; waited += 50)
+        {
+            Sleep(50);
+            if (!IsWindow(other))
+                return false;
+        }
         return true;
     }
 

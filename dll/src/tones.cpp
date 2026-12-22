@@ -223,6 +223,15 @@ namespace sc3a::tones
             s.air(0.0, 0.005, 2600.0, 1800.0, 0.35, 0.001, 1.0);
             break;
         }
+        case OutLying:
+        case OutCrouching:
+        case OutStanding:
+        case OutInAir:
+        {
+            std::vector<float> tick = make(tone - OutLying + TickLying, rate);
+            std::reverse(tick.begin(), tick.end());
+            return tick;
+        }
         default: // the pings
             for (const double start : {0.0, kPingTurn})
                 s.note(start, start > 0.0 ? 0.055 : 0.039, 784.0, 784.0, 1.0, tone == Ping1 ? Timbre{1.0, 0.25, 0.003, 2.2} : Timbre{2.0, 1.6, 0.003, 2.2});
@@ -236,6 +245,7 @@ namespace sc3a::tones
         static constexpr const char *kNames[Tones] = {
             "low horizontal", "mid horizontal", "high horizontal", "low vertical", "mid vertical", "high vertical",
             "low kick", "mid kick", "high kick", "grab", "unblockable", "health 75", "health 50", "health 25", "health 5", "wind-up", "crouch", "stand", "ping 1", "ping 2", "grab range, lying", "grab range, crouching", "grab range, standing", "grab range, in the air",
+            "out of grab range, lying", "out of grab range, crouching", "out of grab range, standing", "out of grab range, in the air",
             "ring edge", "wall"};
         return tone >= 0 && tone < Tones ? kNames[tone] : "?";
     }

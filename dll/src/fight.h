@@ -33,6 +33,8 @@ namespace sc3a::fight
     int health(int side);
     // The fighter's discipline: the game's number for a character (looks::characterName), a created one's being its discipline's.
     uint32_t style(int side);
+    // Whose weapon and moves they fight with: their own number, but for one who changes it from round to round (Olcadan).
+    uint32_t discipline(int side);
 
     // Whether the fight is under a special rule (POISON, QUAKE: a stronghold's mission, a mission of Soul Arena), by the game's number for it
     // (docs/GAME.md, "In the battle"). USA only.

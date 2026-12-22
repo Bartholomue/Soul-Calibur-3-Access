@@ -246,9 +246,9 @@ namespace sc3a::competition
         // ---- the bonus after a competition
 
         // "Wins   Result   Bonus" over "7 Wins   1st   18900 Gold", the championships in a row and the total with their
-        // gold, and the player's record in all. The gold is "0 Gold" for half a second, then counts up: an amount
-        // still to come is left out until it has.
-        void bonus(std::vector<Text> &texts, Page &page)
+        // gold, and the player's record in all. The gold is "0 Gold" for half a second, then counts up, first to what the wins
+        // give, where it rests for two seconds, then with the prize: left out until all of it is there.
+        void bonus(std::vector<Text> &texts, Page &page, int whole)
         {
             std::string competition, wins, result, gold, championships, more, total, records[4];
             static const char *const names[] = {"Match Records", "Match Win Ratio", "Battle Records", "Battle Win Ratio"};
@@ -272,13 +272,15 @@ namespace sc3a::competition
                         records[k] += startsWith(t.text, ": ") ? t.text.substr(2) : ", " + t.text;
             }
             const std::string none = "0 Gold";
-            const bool settled = std::atoi(wins.c_str()) == 0 || gold != none;
+            if (!total.empty())
+                page.total = std::atoi(total.c_str());
+            const bool settled = whole > 0 ? page.total >= whole : std::atoi(wins.c_str()) == 0 || gold != none;
             if (!competition.empty())
                 page.lines.push_back(competition);
             if (!wins.empty())
                 page.lines.push_back(wins + ", Result: " + result);
             if (!championships.empty())
-                page.lines.push_back(championships + (more.empty() || more == none ? "" : ", " + more));
+                page.lines.push_back(championships + (more.empty() || more == none || !settled ? "" : ", " + more));
             for (size_t k = 0; k < 4; ++k)
                 if (!records[k].empty())
                     page.lines.push_back(std::string(names[k]) + ": " + records[k]);
@@ -289,7 +291,7 @@ namespace sc3a::competition
 
     bool menuRow(const Text &t) { return t.font == 1 && (near(t.y, 185.0f, 6.0f) || near(t.y, 252.0f, 6.0f)); }
 
-    Page read(std::vector<Text> &texts)
+    Page read(std::vector<Text> &texts, int whole)
     {
         Page page;
         for (Text &t : texts)
@@ -302,7 +304,7 @@ namespace sc3a::competition
         else if (title == "League Ranking")
             ranking(texts, page);
         else if (title == "Competition Bonus")
-            bonus(texts, page);
+            bonus(texts, page, whole);
         else if (title.empty() || title == "World Competition")
         {
             // The schedule of the twelve rounds ("Round 3", "Africa 1st Stage", ...) slides across both menus for ever.

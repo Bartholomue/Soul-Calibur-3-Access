@@ -11,6 +11,7 @@
 #include "keys.h"
 #include "log.h"
 #include "menu.h"
+#include "pace.h"
 #include "player.h"
 #include "probe.h"
 #include "screen.h"
@@ -25,6 +26,7 @@
 #include "sc3_plugin.h"
 
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -135,6 +137,24 @@ namespace
         g_attached = true;
     }
 
+    // Whether this PC keeps up with the game, in the log.
+    void keepPace(uint32_t frame)
+    {
+        static sc3a::Pace pace;
+        constexpr uint32_t kTicks = 0x46E5F0; // in a frame (docs/GAME.md)
+        const float ticks = sc3a::guest::f32(kTicks);
+        const auto now = std::chrono::steady_clock::now().time_since_epoch();
+        const auto news = pace.frame(ticks >= 1.0f && ticks <= 8.0f ? ticks : 1.0f,
+                                     static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(now).count()));
+        if (news == sc3a::Pace::News::None)
+            return;
+        const double percent = static_cast<double>(pace.rate()) / 0.6;
+        sc3a::log::line(news == sc3a::Pace::News::Recovered ? "SPEED: full again, %.0f%% (frame %u)"
+                        : news == sc3a::Pace::News::Slow    ? "SPEED: this PC doesn't keep up, the game runs at %.0f%%: what is said comes later too (frame %u)"
+                                                            : "SPEED: still %.0f%% (frame %u)",
+                        percent, frame);
+    }
+
     void tell(const Sc3aEvent &e)
     {
         if (g_probe)
@@ -145,6 +165,8 @@ namespace
                 sc3a::testing::frame();
             sc3a::ambience::frame(sc3a::settings::value(sc3a::settings::Ambience));
             sc3a::cues::frame(e.a[1]);
+            if (sc3a::guest::usaDisc())
+                keepPace(e.a[0]);
         }
         sc3a::screen::event(e);
     }

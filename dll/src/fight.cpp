@@ -98,4 +98,6 @@ namespace sc3a::fight
     }
 
     uint32_t style(int side) { return guest::u32(guest::fighter(side) + kStyle) & 0xFFFF; }
+
+    uint32_t discipline(int side) { return guest::u32(guest::fighter(side) + kStyle) >> 16; }
 }

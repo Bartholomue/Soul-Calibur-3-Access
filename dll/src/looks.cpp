@@ -133,6 +133,21 @@ namespace sc3a::looks
         return {};
     }
 
+    std::string weaponKind(uint32_t character)
+    {
+        constexpr struct { uint32_t number; const char *words; } kKinds[] = {
+            {0x01, "Mitsurugi's katana"},        {0x02, "Seong Mi-na's polearm"},     {0x03, "Taki's two short swords"}, {0x04, "Maxi's nunchaku"},
+            {0x05, "Voldo's katars"},            {0x06, "Sophitia's sword and shield"}, {0x07, "Siegfried's great sword"}, {0x08, "Rock's giant mace"},
+            {0x0B, "Ivy's whip sword"},          {0x0C, "Kilik's staff"},             {0x0D, "Xianghua's slim sword"},   {0x0E, "Lizardman's axe and shield"},
+            {0x0F, "Yoshimitsu's katana"},       {0x11, "Nightmare's great sword"},   {0x12, "Astaroth's giant axe"},    {0x14, "Cervantes' two swords"},
+            {0x15, "Raphael's rapier"},          {0x16, "Talim's elbow blades"},      {0x17, "Cassandra's sword and shield"}, {0x1A, "Yun-seong's saber"},
+            {0x22, "Setsuka's umbrella"},        {0x23, "Tira's ring blade"},         {0x24, "Zasalamel's scythe"},      {0x26, "Abyss' scythe"}};
+        for (const auto &k : kKinds)
+            if (k.number == character)
+                return k.words;
+        return {};
+    }
+
     std::string weapon(uint32_t character, const std::string &name)
     {
         for (const Who &w : kWho)

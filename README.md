@@ -209,7 +209,7 @@ the game. "Settings closed" is followed by what the game shows now. A change cou
 
   Edge Tracking. Whose fighter those two follow: Player 1, as at first, or Player 2;
 
-  Grab Indicator, 0 to 15 and 12 at first: how loud the tick of a fighter who comes within reach of a grab is;
+  Grab Indicator, 0 to 15 and 12 at first: how loud the ticks of a fighter who comes within reach of a grab, or leaves it, are;
 
   Grab View. Player, as at first, ticks when your opponent comes within reach of your grab; Opponent, when you come within
   reach of theirs;
@@ -265,11 +265,12 @@ Each comes from the side the edge or the wall is on, and grows louder as the fig
 further into the screen than the fighter, and lower when it is nearer. In a corner you can hear both. Edge Tracking, in the settings,
 makes them follow player 2's fighter instead, to know when your opponent has their back to an edge.
 
-Grab range (Grab Indicator): one short tick, as of wood, when your opponent comes within reach of your grab (A+G or B+G), from where
-they are. It ticks whatever they are doing, and its pitch says how they are, an octave each: highest in the air, then standing,
-crouching, and lowest lying down. A grab mostly catches only a standing fighter. It bends up when they are further into the screen than
-you, and down when nearer. It ticks again only once they have left the reach and come back. With Grab View on Opponent it tells
-instead when you come within reach of your opponent's grab.
+Grab range (Grab Indicator): one short tick, as of wood, when your opponent comes within reach of your grab (A+G or B+G), and the
+same tick backwards when they leave it. Both come from your own side, as the grab is yours. They sound whatever your opponent is
+doing, and the pitch says how they are, an octave each: highest in the air, then standing, crouching, and lowest lying down. A grab
+mostly catches only a standing fighter. The tick bends up when you are further into the screen than your opponent, and down when
+nearer. With Grab View on Opponent it tells instead when you come within reach of your opponent's grab, and leave it, from their
+side.
 
 ## The recomp's own keys
 
@@ -300,7 +301,7 @@ The folder SC3Access\Log has two new files each time you play. Their names end w
   pressed. It also has the version of the recomp, and when the game's window came to the front
 
 Send the two of the time the problem happened. None is ever deleted: delete old ones whenever you like. Both name the version of Soulcalibur III Access (you also hear it as the game starts:
-"Soulcalibur III Access 0.9.10"). Please send these files, and say the version, with a bug report. What each version changed is
+"Soulcalibur III Access 0.9.11"). Please send these files, and say the version, with a bug report. What each version changed is
 in [the changelog](CHANGELOG.md). Problems with the game itself (graphics, sound, crashes that also happen without
 Soulcalibur III Access) belong to Soulcalibur III Recomp's own GitHub page.
 
@@ -332,7 +333,7 @@ the recomp for you, that folder will do.
    ```
 
 2. Copy `prism.dll` from the `SC3Access` folder of a release's zip into `out/SC3Access`. It is [Prism](https://github.com/ethindp/prism),
-   commit b68e9c9, unchanged, if you would rather build it.
+   commit 4f5d359, unchanged, if you would rather build it.
 3. `out` now holds the mod, laid out as in the zip. Install it as above.
 
 What is where:

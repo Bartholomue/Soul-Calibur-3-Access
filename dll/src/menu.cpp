@@ -117,8 +117,8 @@ namespace sc3a::menu
              "Ring Edge Cues and Wall Cues follow player 1's fighter.",
              "Ring Edge Cues and Wall Cues follow player 2's fighter."},
             {settings::GrabIndicator, "Grab Indicator", nullptr,
-             "One tick when a fighter comes within reach of the other's grab, from where they are, whatever they are doing. Its pitch says how they are, an octave "
-             "each: highest in the air, then standing, crouching, and lowest lying down. It ticks again only once they have left the reach."},
+             "One tick when a fighter comes within reach of the other's grab, and the same tick backwards when they leave it, from the side of the one whose grab it is. "
+             "The pitch says how the fighter within reach is, an octave each: highest in the air, then standing, crouching, and lowest lying down."},
             {settings::GrabView, "Grab View",
              "Grab Indicator ticks when the opponent comes within reach of player 1's grab.",
              "Grab Indicator ticks when player 1 comes within reach of the opponent's grab."},
@@ -183,6 +183,10 @@ namespace sc3a::menu
              "One tick: a fighter has come within reach of the other's grab. The pitch says how they are: crouching, standing or in the air."},
             {"Grab Range, Lying Down", tones::TickLying, nullptr, 0.0f, settings::GrabIndicator,
              "The lowest tick: the fighter within reach of the other's grab is lying down."},
+            {"Out of Grab Range", tones::OutStanding, kPostures, 0.0f, settings::GrabIndicator,
+             "The tick backwards: the fighter has left the reach of the other's grab. The pitch says how they are: crouching, standing or in the air."},
+            {"Out of Grab Range, Lying Down", tones::OutLying, nullptr, 0.0f, settings::GrabIndicator,
+             "The lowest tick backwards: the fighter has left the reach of the other's grab, lying down."},
             {"Ring Edge", tones::RingEdge, kDepths, 0.0f, settings::RingEdge,
              "Wind: an edge of the ring that can be fallen over is near. In a match it goes on for as long as it is, louder the closer it is, from the side it is on. "
              "It is higher when the edge is further into the screen than the fighter, and lower when nearer."},
@@ -307,7 +311,7 @@ namespace sc3a::menu
         if (o == settings::RingEdge || o == settings::Walls)
             return {o == settings::Walls ? tones::Wall : tones::RingEdge, {}, settings::value(o)};
         if (o == settings::GrabIndicator)
-            return {tones::TickStanding, {settings::on(settings::GrabView) ? -0.5f : 0.5f, 0.0f}, settings::value(o)};
+            return {tones::TickStanding, {settings::on(settings::GrabView) ? 0.5f : -0.5f, 0.0f}, settings::value(o)}; // whose grab it is
         // From the left for player 1 and the right for player 2, as a match begins.
         const bool attack = o == settings::Attacks1 || o == settings::Attacks2;
         const bool stance = o == settings::Stance1 || o == settings::Stance2;
