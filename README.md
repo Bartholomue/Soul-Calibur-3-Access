@@ -301,7 +301,7 @@ The folder SC3Access\Log has two new files each time you play. Their names end w
   pressed. It also has the version of the recomp, and when the game's window came to the front
 
 Send the two of the time the problem happened. None is ever deleted: delete old ones whenever you like. Both name the version of Soulcalibur III Access (you also hear it as the game starts:
-"Soulcalibur III Access 0.9.11"). Please send these files, and say the version, with a bug report. What each version changed is
+"Soulcalibur III Access 0.9.12"). Please send these files, and say the version, with a bug report. What each version changed is
 in [the changelog](CHANGELOG.md). Problems with the game itself (graphics, sound, crashes that also happen without
 Soulcalibur III Access) belong to Soulcalibur III Recomp's own GitHub page.
 

@@ -11,6 +11,23 @@ Unreleased; `tools/make_dist.sh` moves nothing by itself and refuses to build wh
 
 ## [Unreleased]
 
+## [0.9.12] - 2026-12-22
+
+### In short
+- Tutorial: a slide is said as one ("slide B A").
+- Button Help: how to turn and move the model, in Character Creation and Color Edit, and Color Edit's zoom.
+- Grab Indicator: it ticks closer than before, where a grab is all but sure to land, and no more in the middle of a missed grab's lunge.
+
+### Changed
+- **Grab Indicator ticks closer**: from where every ordinary grab landed when tried (A+G and B+G, standing and from a crouch, at three moments), no longer from the furthest a standing one reached. Every pair was measured again: 4 centimetres closer in the middle, at most 46. In 156 grabs of 12 pairs, "in range" was followed by a miss 2 times, 21 before; a grab from further away can still land (18 times, 3 before).
+
+### Fixed
+- **Tutorial: a slide was said as two presses** ("down forward K B"), in the lesson Slide Input Moves of all things, which Zasalamel, the one we had tested with, doesn't have. Now "down forward slide K B", as in the Command List: the game shows a slide by a smaller picture (`iconWords()`).
+- **Button Help left out lines whose buttons are held together:** "Right stick: Rotate Model. L2 + R2 + right stick: Move Model." in Character Creation; and in Standard Character Color Edit this and the zoom, as another function of the game draws its lines.
+- **Grab Indicator said that a grab would reach when it wouldn't**, after a missed grab: its lunge carries the grabber within reach for a moment and back out again (Kilik: 1.84, then 2.10, with a reach of 2.05), and the tick sounded on the way. Now nothing is said during the grabber's own moves; where they end counts.
+- Grab Indicator: whoever stood up to 15 centimetres out of reach after being within it was still taken to be within it. Now 10, for no longer than a sway lasts, and not at all as the grabber's move ends.
+- For developers: `tools/grab_pairs.py` measures from how far every ordinary grab lands (A+G and B+G, standing and from a crouch, at three moments), no longer how far one can reach; `tools/make_dist.sh --local` builds a version without publishing it. The route `slides` plays a Tutorial combo with Kilik, and `ROUTES_DLL=<file>` plays the routes with another build of the DLL.
+
 ## [0.9.11] - 2026-12-22
 
 ### In short

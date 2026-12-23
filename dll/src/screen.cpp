@@ -197,7 +197,36 @@ namespace sc3a::screen
         constexpr size_t kLineBytes = 256; // as much of a line as is looked at for icons
         std::vector<std::string> g_parts;
         std::vector<int> g_icons;
+        std::vector<bool> g_slides; // whether icon k is small: a slide from that button into the next, in one motion
         size_t g_part = 0, g_partAt = 0;
+
+        // A part without the codes round a small picture ("$z0.75/0.75$D3/", "$U3$z1.0/1.0/"): their full stops aren't the sentence's.
+        std::string withoutSizes(const std::string &part)
+        {
+            std::string out;
+            for (size_t i = 0; i < part.size(); ++i)
+            {
+                const char code = part[i] == '$' && i + 1 < part.size() ? part[i + 1] : '\0';
+                if (code != 'z' && code != 'D' && code != 'U')
+                {
+                    out += part[i];
+                    continue;
+                }
+                size_t j = i + 2;
+                const auto number = [&] {
+                    const size_t from = j;
+                    while (j < part.size() && (std::isdigit(static_cast<unsigned char>(part[j])) || (part[j] == '.' && j > from && j + 1 < part.size() && std::isdigit(static_cast<unsigned char>(part[j + 1])))))
+                        ++j;
+                };
+                number();
+                if (code == 'z' && j < part.size() && part[j] == '/')
+                    ++j, number();
+                if (j < part.size() && part[j] == '/')
+                    ++j;
+                i = j - 1;
+            }
+            return out;
+        }
 
         void readIcons(uint32_t source)
         {
@@ -210,6 +239,10 @@ namespace sc3a::screen
             if (line.find("$Q") == std::string::npos)
                 return;
             buttons::Line cut = buttons::split(line);
+            // "$z0.75/0.75$D3/$Q34$U3$z1.0/1.0/$Q33/", which the Tutorial makes of the disc's "<s$Q34/s>$Q33/": from B to A in one motion.
+            g_slides.clear();
+            for (std::string &part : cut.parts)
+                g_slides.push_back(part.find("$z0.75/0.75") != std::string::npos), part = withoutSizes(part);
             g_parts.swap(cut.parts);
             g_icons.swap(cut.icons);
         }
@@ -229,10 +262,12 @@ namespace sc3a::screen
         // pictures (Mission 06's "Use Soul Charge ($Q33/+$Q34/+$Q35/)": "A", "B" and "K" at y 207). joinIcons() drops them.
         std::string iconWords(size_t k)
         {
-            const std::string words = iconName(g_icons[k]);
+            std::string words = iconName(g_icons[k]);
             const std::string button = words.compare(0, 5, "hold ") == 0 ? words.substr(5) : words; // (the dark picture: the Tutorial's Hold Input Moves)
             if (button == "A" || button == "B" || button == "K" || button == "G")
                 g_textItem.buttons.push_back(words);
+            if (g_slides[k]) // as in the Command List (movelist::spokenCommand())
+                words = "slide " + words;
             return words;
         }
 
@@ -387,7 +422,10 @@ namespace sc3a::screen
         std::string hintLine(const Sc3aEvent &e)
         {
             constexpr uint32_t kFrame = 0x8740, kCaller = 0x10, kLineSlot = 0x20, kDraws = 0x18CC80, kDrawsEnd = 0x18CE40;
+            constexpr uint32_t kOtherSlot = 0x28, kOther = 0x18D090, kOtherEnd = 0x18D290; // another that draws such lines (Color Edit's): it has the line itself
             const uint32_t caller = u32(e.sp + kFrame + kCaller), slot = u32(e.sp + kFrame - kLineSlot);
+            if (const uint32_t line = u32(e.sp + kFrame - kOtherSlot); guest::usaDisc() && caller >= kOther && caller < kOtherEnd && guest::isPointer(line))
+                return guest::text(line, kLineBytes);
             if (!guest::usaDisc() || caller < kDraws || caller >= kDrawsEnd || !guest::isPointer(slot) || !guest::isPointer(u32(slot)))
                 return {};
             return guest::text(u32(slot), kLineBytes);
