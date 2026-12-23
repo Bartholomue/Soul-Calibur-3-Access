@@ -12,7 +12,7 @@ namespace sc3a::tones
     enum Tone
     {
         Horizontal = 0, // one soft note, with a breath of air
-        Vertical = 3,   // plucked, four times quickly
+        Vertical = 3,   // one hard, solid note
         Kick = 6,       // one thump, as of a drum
         Grab = 9,       // rises
         Unblockable,    // an attack that can't be guarded: its own sound as a chord. Unblockable + its kind + its height
