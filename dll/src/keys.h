@@ -1,7 +1,7 @@
 // Our own keys: what each button press of this PC's players does, and what of it the game gets to see. The settings menu opens
 // when SELECT is held alone for 90 frames: SELECT is the game's all the while, so START+SELECT and the game's own SELECT work as
 // ever. The context key (R3) works on release, so that holding it can send it to the game instead; so does L3 on Chronicles' map, for
-// the cursor's coordinates. In a match, paused or not, L3 and R3 ask for the fighters' health. While our menu is open nothing reaches the game. Rules: docs/READING.md, "Our keys".
+// the cursor's coordinates. SELECT and R3 held together are the recomp's (its settings window, after a second): neither does anything of ours. In a match, paused or not, L3 and R3 ask for the fighters' health. While our menu is open nothing reaches the game, and only the controller that opened it works it. Rules: docs/READING.md, "Our keys".
 //
 // It only decides: screen.cpp takes the events once a frame, speaks and describes. No game memory is read here, so
 // tests/settings_test.cpp can play it.

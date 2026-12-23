@@ -82,12 +82,12 @@ namespace sc3a::competition
         {
             static constexpr float eight[] = {80, 114, 146, 180, 226, 260, 292, 326}, four[] = {97, 163, 243, 309};
             std::string group;
-            const Text *marker = nullptr; // "1P", over the line that leaves the player's name
+            const Text *marker = nullptr; // "1P" (or "2P", by the controller), over the line that leaves the player's name
             for (Text &t : texts)
             {
                 if (t.font == 1 && near(t.y, 31.0f, 6.0f))
                     group = t.text, t.taken = true;
-                else if (t.font == 0 && t.text == "1P")
+                else if (t.font == 0 && (t.text == "1P" || t.text == "2P"))
                     marker = &t, t.taken = true;
             }
             const bool last = startsWith(title, "Final");
@@ -135,7 +135,7 @@ namespace sc3a::competition
         void chart(std::vector<Text> &texts, Page &page)
         {
             // The list: "2nd Match" over "Player   VS   CUTIEPIE", twice, the first the one selected. "Next Match" stands
-            // over it while that is the match to come; "1P" is over the player's name there.
+            // over it while that is the match to come; "1P" or "2P" is over the player's name there.
             std::string count;
             bool next = false;
             const Text *marker = nullptr;
@@ -145,7 +145,7 @@ namespace sc3a::competition
             } lines[2];
             for (Text &t : texts)
             {
-                if (t.font == 0 && t.text == "1P")
+                if (t.font == 0 && (t.text == "1P" || t.text == "2P"))
                     marker = &t, t.taken = true;
                 if (t.font != 1)
                     continue;

@@ -27,4 +27,6 @@ namespace sc3a::menu
 
     // "Settings: hold Tab, SELECT. Context key: G, R3.", for the message when the game starts.
     std::string keysInWords();
+    // What a disc other than the USA one lacks, said after the keys: without it the silence of fights passes for a fault. Empty on the USA disc.
+    std::string discInWords();
 }

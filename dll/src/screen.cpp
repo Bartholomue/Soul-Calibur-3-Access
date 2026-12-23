@@ -1564,8 +1564,8 @@ namespace sc3a::screen
             return g_fullTexts[key] = found;
         }
 
-        // Cross or Circle held (USA: the first pad's buttons, as the game reads them).
-        bool confirming() { return guest::usaDisc() && (u32(0x46DB10) & 0x60u) != 0; }
+        // Cross or Circle held on either controller (USA), as the game reads them.
+        bool confirming() { return guest::usaDisc() && (guest::held() & 0x60u) != 0; }
 
         // Up and Down scroll the box a line: the line that came into view, to be said. (Cross and Circle jump to the end
         // of the text, which can be one line on: not said, or the reading of the page would be cut short. The story's
@@ -3267,11 +3267,12 @@ namespace sc3a::screen
                       g_fading ? 1 : 0, all.c_str(), describe(now).c_str());
         }
 
-        // The first pad's buttons (USA: the game's word at 0x46DB10), each time they change: what the player held, by
-        // name ("pad Cross", "pad none"). The bits were found by pressing each button (GAME.md).
-        void notePad()
+        // A controller's buttons (USA), each time they change: what the player held, by name ("pad Cross", "pad none"; "pad 2
+        // Cross" for player 2). The bits were found by pressing each button (GAME.md).
+        void notePad(int player)
         {
-            static uint32_t last = 0;
+            static uint32_t lasts[2] = {0, 0};
+            uint32_t &last = lasts[player];
             static const struct
             {
                 uint32_t bit;
@@ -3282,7 +3283,7 @@ namespace sc3a::screen
                             {0x8000, "START"},  {0x4000, "SELECT"}};
             if (!guest::usaDisc())
                 return;
-            const uint32_t now = u32(0x46DB10) & 0xFFFFu;
+            const uint32_t now = guest::held(player);
             if (now == last)
                 return;
             if ((now & ~last & 0x3C00u) != 0)
@@ -3310,7 +3311,7 @@ namespace sc3a::screen
                 std::snprintf(hex, sizeof hex, "%s%04X", names.empty() ? "" : "+", rest);
                 names += hex;
             }
-            log::line("pad %s (frame %u)", names.empty() ? "none" : names.c_str(), g_frame);
+            log::line("pad %s%s (frame %u)", player == 0 ? "" : "2 ", names.empty() ? "none" : names.c_str(), g_frame);
         }
 
         // Mode Select and the menus under it: what is selected is known while the screen still fades. A move fades the help in
@@ -3526,17 +3527,13 @@ namespace sc3a::screen
             if (now.stage)
             {
                 const size_t whose = g_versus && now.title.compare(0, 2, "2P") == 0 ? 1 : 0;
-                return k == whose ? looks::stage(now.focus) : std::string();
+                return !g_versus || k == whose ? looks::stage(now.focus) : std::string();
             }
             if (g_select.on)
             {
-                // Alone, player 1 also chooses for the opponent.
+                // Alone, one player, with either controller, chooses for both sides.
                 if (!g_versus)
-                {
-                    if (k != 0)
-                        return {};
                     k = !g_select.player[0].choosing && (g_select.player[1].choosing || g_select.player[1].done) ? 1 : 0;
-                }
                 const Selected &s = g_selected[k];
                 wait = s.kind != Selected::Nothing && !s.ready;
                 if (wait)
@@ -3548,8 +3545,6 @@ namespace sc3a::screen
                     g_told.character[k] = s.name, g_told.costume[k] = s.costume;
                 return join(s.effects, wordsFor(s));
             }
-            if (k != 0)
-                return {};
             if (const std::string picture = galleryWords(); !picture.empty())
                 return picture;
             if (now.aboutWait || !now.about.empty()) // the Shop, EQUIP
@@ -3993,7 +3988,7 @@ namespace sc3a::screen
             } atEnd{bar};
             Screen now = build(g_drawing);
             g_drawing.clear();
-            notePad();
+            notePad(0), notePad(1);
             if (!keys::menuOpen())
                 noteUnsaid(now);
             readSelected(now);

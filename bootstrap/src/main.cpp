@@ -46,7 +46,7 @@ namespace
     constexpr const char *kAccessRepo = "Bartholomue/Soul-Calibur-3-Access", *kAccessZip = "SoulCalibur3Access";
     constexpr const char *kRecompRepo = "TheBozos/SoulCaliburIII_Recomp";
     constexpr const char *kRecompFolder = "SoulCaliburIII_Recomp";
-    constexpr const char *kOldestRecomp = "0.8.0"; // plugins since 0.7.0, without which Access can't speak; in 0.7.0 the keyboard still plays the game behind the F2 window
+    constexpr const char *kOldestRecomp = "0.9.0"; // SELECT + R3 is its settings window's since then, and our descriptions are of what it draws (faces, Color Edit)
     constexpr const char *kPlugin = "sc3_access.dll"; // loader/
 
     struct Paths

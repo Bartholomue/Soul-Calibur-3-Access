@@ -5,7 +5,8 @@ your screen reader (NVDA, JAWS and others, through the [Prism](https://github.co
 screen reader is running. With a braille display, what is said is shown on it too. NVDA takes such messages off
 the display after a few seconds: to keep them, set "Show messages" to "Show indefinitely" in NVDA's Braille settings.
 
-It is for the USA disc. It reads:
+It is for the USA disc. With another (European, Korean, or a modified one) the menus speak, but fights have none of the sounds
+below, and less is read; you are told so as the game starts. It reads:
 
 - the menus, Options and all its settings, memory card messages, the pause menu;
 - choosing a character, a weapon and a stage, with a description of each;
@@ -42,7 +43,7 @@ GitHub page into a SoulCaliburIII_Recomp folder beside Play SC3 Access.exe, afte
 Start "Play SC3 Access.exe". Every start it:
 
 1. checks GitHub for a newer Soulcalibur III Access, and asks before updating: Yes puts it in the place of this one, keeps your
-   settings, and starts it. Then the same for a newer Soulcalibur III Recomp. Soulcalibur III Access needs version 0.8.0 or
+   settings, and starts it. Then the same for a newer Soulcalibur III Recomp. Soulcalibur III Access needs version 0.9.0 or
    newer. Yes updates, No keeps the version you have and stops looking for updates, and Cancel or Escape asks again next time.
    To turn the looking on or off, see Advanced in the settings (below);
 2. finds your disc image (it looks in this folder, Downloads, Desktop and Documents, and asks you to choose
@@ -162,7 +163,10 @@ The first key opens the settings, the second describes what is selected:
 - G on the keyboard, R3 (press the right stick) on the controller: the context key. It acts when you let go. The game doesn't get
   it, but if you need it in the game, hold it for 60 frames (a second) and let go: it is then sent to the game.
 
+SELECT and R3 held together are the recomp's: see "The recomp's own keys". Neither does anything of ours then.
 If you give SELECT or R3 other keys in the recomp's own settings, those work instead.
+A second controller has the same keys. Only the controller that opened the settings can use them, until they are closed; when both
+hold SELECT, only the first one counts.
 During a fight, and when the game asks for a button quickly, the context key belongs to the game; on the map of Chronicles of the
 Sword while time is running, it works. Holding SELECT opens the settings anywhere, in a fight too, where the game doesn't stop: pause
 first if you don't want to be hit meanwhile. If the game asks for a button quickly while they are open, they close.
@@ -199,15 +203,18 @@ the game. "Settings closed" is followed by what the game shows now. A change cou
   Ambience, from 0 to 15: how loud the sounds of the stages (wind, water, crowds) are, in fights and at the stage select.
   12, as at first, is as the game has them, and 0 is off;
 
-  Player 1 Action Cues and Player 1 Stance Cues (0 at first), Player 2 Action Cues, Player 2 Stance Cues, Player 1 Health
-  Monitor, Player 2 Health Monitor and Player Pings (12 at first): how loud the sounds of a fight are, from 0 to 15 as the
+  My Side. Player 1, as at first, or Player 2: which fighter is yours when two people play. The options below go by it.
+  Against the computer your side is known by itself, and this doesn't count;
+
+  My Action Cues and My Stance Cues (0 at first), Opponent Action Cues, Opponent Stance Cues, My Health Monitor, Opponent
+  Health Monitor and Player Pings (12 at first): how loud the sounds of a fight are, from 0 to 15 as the
   game's own volumes. 0 turns one off. Left and Right play it at its new volume;
 
   Action Cue Timing. Startup, an attack sounds as it begins; Active, as it can first hit;
 
   Ring Edge Cues and Wall Cues, 0 to 15 and 12 at first: how loud the sounds near the ring's edge and near a wall are;
 
-  Edge Tracking. Whose fighter those two follow: Player 1, as at first, or Player 2;
+  Edge Tracking. Whose fighter those two follow: Me, as at first, or Opponent;
 
   Grab Indicator, 0 to 15 and 12 at first: how loud the ticks of a fighter who comes within reach of a grab, or leaves it, are;
 
@@ -229,7 +236,7 @@ Soulcalibur III Access adds short sounds of its own to fights. Each comes from t
 apart the two are, the further to the left and right. It follows when they change sides. Headphones help. Learn Sounds, in the
 settings, plays each of them.
 
-Attacks (Player 2 Action Cues; Player 1 Action Cues for your own, off at first):
+Attacks (Opponent Action Cues; My Action Cues for your own, off at first):
 
 - the note is the height: high for a high attack, middle for a mid, low for a low;
 - the sound is the kind: one soft note for a horizontal attack, a note plucked four times quickly for a vertical one, one thump
@@ -244,10 +251,10 @@ Missed attacks sound too. With Action Cue Timing on Startup, as it is at first, 
 two frames after it begins, before it can be clearly seen. On Active, you hear it as it can first hit, and an attack stopped before that
 makes no sound. Set the volume to 0 to play without.
 
-Stance (Player 2 Stance Cues; Player 1 Stance Cues for your own, off at first): a very short falling sound when a fighter crouches, and
+Stance (Opponent Stance Cues; My Stance Cues for your own, off at first): a very short falling sound when a fighter crouches, and
 a rising one when they stand up from it. Attacks that duck make them too.
 
-Health (Player 1 Health Monitor, Player 2 Health Monitor): one bell when a fighter's health falls to 75 percent, two at 50, three at
+Health (My Health Monitor, Opponent Health Monitor): one bell when a fighter's health falls to 75 percent, two at 50, three at
 25, and a fast alarm at 5. Each is heard once a round.
 
 L3 and R3 (Player Pings): with the health, two notes come from where that fighter is: L3 player 1's, R3 player 2's. The second note is
@@ -263,7 +270,7 @@ Neither ever sounds quite the same: the wind has gusts, and soft notes like a ri
 time. Gusts and notes tell nothing by themselves.
 Each comes from the side the edge or the wall is on, and grows louder as the fighter comes closer. It is higher when the edge is
 further into the screen than the fighter, and lower when it is nearer. In a corner you can hear both. Edge Tracking, in the settings,
-makes them follow player 2's fighter instead, to know when your opponent has their back to an edge.
+makes them follow your opponent's fighter instead, to know when your opponent has their back to an edge.
 
 Grab range (Grab Indicator): one short tick, as of wood, when your opponent comes within reach of your grab (A+G or B+G), and the
 same tick backwards when they leave it. Both come from your own side, as the grab is yours. They sound whatever your opponent is
@@ -280,7 +287,9 @@ Soulcalibur III Recomp has keys of its own. Each now says what it did:
   move through its sections, Right goes into one and Left comes back; L1 and R1 change the section on a controller. In a section the arrows
   move and Cross, Enter or Space chooses. Each setting is read with its value and the recomp's own explanation. A value with "previous" or "next"
   after it has two arrows: Left and Right go from one to the other, and Cross or Enter changes the value. Video's changes need Apply, or Apply
-  and save, below them. The game gets no buttons while the window is open. F2 or PS closes it;
+  and save, below them. The game gets no buttons while the window is open. F2 or PS closes it.
+  SELECT and R3 held together for a second open and close it too, for when Steam keeps the PS button for itself. To turn that off, see
+  Controls there;
 - F3: shows how many pictures a second the game makes;
 - F5 saves the game as it is at this moment, F7 goes back to it, F6 and Shift+F6 choose one of its slots. With nothing saved
   in the slot, F7 does nothing but say so;
@@ -290,7 +299,7 @@ Soulcalibur III Recomp has keys of its own. Each now says what it did:
 - the key left of 1 (`` ` ``), or a click of the touchpad: fast forward while you hold it.
 
 If you use Steam, turn off Steam > Settings > Controller > Advanced Settings > "Enable Guide Button Chords for controllers":
-otherwise Steam takes the controller's PS button for itself.
+otherwise Steam takes the controller's PS button for itself. Or hold SELECT and R3 instead.
 
 ## If something goes wrong
 
@@ -301,7 +310,7 @@ The folder SC3Access\Log has two new files each time you play. Their names end w
   pressed. It also has the version of the recomp, and when the game's window came to the front
 
 Send the two of the time the problem happened. None is ever deleted: delete old ones whenever you like. Both name the version of Soulcalibur III Access (you also hear it as the game starts:
-"Soulcalibur III Access 0.9.12"). Please send these files, and say the version, with a bug report. What each version changed is
+"Soulcalibur III Access 0.9.13"). Please send these files, and say the version, with a bug report. What each version changed is
 in [the changelog](CHANGELOG.md). Problems with the game itself (graphics, sound, crashes that also happen without
 Soulcalibur III Access) belong to Soulcalibur III Recomp's own GitHub page.
 

@@ -49,6 +49,20 @@ namespace sc3a::guest
     constexpr uint32_t kFightScene = 8, kPause = 0x34, kHealth = 0x37E4;
     constexpr uint32_t fighter(int side) { return 0x4B2740u + static_cast<uint32_t>(side) * 0x1D780u; }
 
+    // The controllers (USA; docs/GAME.md has the buttons' bits): what is held on one, or on either; and whether a left stick is pushed.
+    // Player 2's can play the single-player modes, so whoever asks what the player does asks about both.
+    constexpr uint32_t pad(int player) { return 0x46DB10u + static_cast<uint32_t>(player) * 0xD0u; }
+    inline uint32_t held(int player) { return u32(pad(player)) & 0xFFFFu; }
+    inline uint32_t held() { return held(0) | held(1); }
+    inline bool stickPushed()
+    {
+        for (int player = 0; player < 2; ++player)
+            for (uint32_t axis = 0x96; axis < 0x98; ++axis)
+                if (const int v = u8(pad(player) + axis); v < 0x50 || v > 0xB0)
+                    return true;
+        return false;
+    }
+
     // A string, up to its NUL or `max` bytes.
     inline std::string text(uint32_t address, size_t max = 512)
     {

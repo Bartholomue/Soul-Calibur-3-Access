@@ -38,6 +38,16 @@ namespace sc3a::cues
         constexpr struct { float share; int tone; } kSteps[] = {
             {0.75f, tones::Health75}, {0.50f, tones::Health50}, {0.25f, tones::Health25}, {0.05f, tones::Health5}};
 
+        // Which side the player is on. Against the computer the game says so; when two people play, or nobody does, it can't: My Side, or player 1.
+        int mine()
+        {
+            constexpr uint32_t kWho = 0x2118; // below 2 a controller, else the computer (docs/GAME.md, "Fight state")
+            const bool one = guest::u32(guest::fighter(0) + kWho) < 2, two = guest::u32(guest::fighter(1) + kWho) < 2;
+            return one && two ? settings::value(settings::MySide) : two ? 1 : 0;
+        }
+        // The one of two options that is about this side's fighter.
+        settings::Option of(int side, settings::Option my, settings::Option opponent) { return side == mine() ? my : opponent; }
+
         struct Fighter
         {
             uint16_t move = kNoMove;
@@ -155,7 +165,7 @@ namespace sc3a::cues
 
         void attack(int side, Fighter &f)
         {
-            const int volume = settings::value(side == 0 ? settings::Attacks1 : settings::Attacks2);
+            const int volume = settings::value(of(side, settings::MyAttacks, settings::OpponentAttacks));
             if (volume == 0)
                 return;
             const bool active = settings::on(settings::AttackTiming); // sounded as it can hit, not as it begins
@@ -210,7 +220,7 @@ namespace sc3a::cues
 
         void stance(int side, Fighter &f)
         {
-            const int volume = settings::value(side == 0 ? settings::Stance1 : settings::Stance2);
+            const int volume = settings::value(of(side, settings::MyStance, settings::OpponentStance));
             if (volume == 0)
                 return;
             if (guest::u8(guest::fighter(side) + kCrouching) != 0)
@@ -232,7 +242,7 @@ namespace sc3a::cues
 
         void grabRange()
         {
-            const int volume = settings::value(settings::GrabIndicator), side = settings::on(settings::GrabView) ? 0 : 1; // who could be grabbed
+            const int volume = settings::value(settings::GrabIndicator), side = settings::on(settings::GrabView) ? mine() : 1 - mine(); // who could be grabbed
             const uint32_t a = guest::fighter(0), b = guest::fighter(1);
             const float apart = std::hypot(guest::f32(a + kAt) - guest::f32(b + kAt), guest::f32(a + kAt + 8) - guest::f32(b + kAt + 8));
             if (volume == 0 || !std::isfinite(apart) || guest::u32(a + kOut) != 0 || guest::u32(b + kOut) != 0)
@@ -312,7 +322,7 @@ namespace sc3a::cues
 
         void surroundings(bool fighting)
         {
-            const int side = settings::on(settings::EdgePlayer) ? 1 : 0;
+            const int side = settings::on(settings::EdgeOpponent) ? 1 - mine() : mine();
             const uint32_t at = guest::fighter(side);
             ring::Around around;
             Camera c;
@@ -325,7 +335,7 @@ namespace sc3a::cues
 
         void health(int side, Fighter &f)
         {
-            const int volume = settings::value(side == 0 ? settings::HealthSounds1 : settings::HealthSounds2);
+            const int volume = settings::value(of(side, settings::MyHealth, settings::OpponentHealth));
             if (volume == 0)
             {
                 f.lowest = -1.0f;
