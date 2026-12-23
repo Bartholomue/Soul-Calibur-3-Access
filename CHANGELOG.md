@@ -11,6 +11,33 @@ Unreleased; `tools/make_dist.sh` moves nothing by itself and refuses to build wh
 
 ## [Unreleased]
 
+## [0.9.13] - 2026-12-22
+
+### In short
+- Needs Soulcalibur III Recomp 0.9.0, which it offers to install.
+- SELECT and R3 held together for a second open the recomp's settings window (new in 0.9.0): Access no longer talks over it.
+- With a disc other than the USA one, you are told at the start that fights have no added sounds.
+- The sounds of a fight go by your side: the options are now "My" and "Opponent" instead of Player 1 and Player 2, and against the computer your side is found by itself.
+- New option My Side: for two people playing, which fighter is yours.
+- The settings and the context key work from the second controller too, so single-player modes can be played with it.
+- Character Creation: beards, moustaches, the scar and the eye patch described as they look on the face, now that the recomp draws them there.
+- Color Edit: what each color of Zasalamel's second costume is on.
+
+### Added
+- **On a disc other than the USA one, the start says so:** "This is not the USA disc: fights have no added sounds, and less is read." The menus speak there, so the silence in fights passed for a fault (a player's report). `menu::discInWords()`.
+- **My Side**, on the Sound Effects page: Player 1 (at first) or Player 2, for matches between two people, where nothing tells which of them you are. Route `myside`.
+
+### Changed
+- **Either controller has all of Access's keys:** SELECT held opens the settings, and whoever opened them works them until they close (of two SELECTs held at once, only the first counts); R3 describes what is selected, in a versus each player's own as before. Player 2's controller can play the single-player modes, and there neither did anything (`keys.cpp`, `aboutSelection()`).
+- **The sounds of a fight go by whose fighter it is, not by the player's number:** My Action Cues, Opponent Action Cues, the same for the Stance Cues and Health Monitors, and Edge Tracking is Me or Opponent. Against the computer the side with the controller is yours (`cues.cpp`, `mine()`); before, whoever was player 2 heard their own attacks and not the opponent's. The volumes chosen are kept. L3 and R3 stay player 1's and player 2's.
+- **Descriptions of what is painted on the face, from the face itself:** the eye patch (right eye), Scar (left cheek), Edgemaster Beard; Nobleman Moustache, Baron's Beard and Warrior's Beard, never drawn before recomp 0.9.0, are described for the first time from pictures; the women's Tattoo is on the right side, and Long Hair (Type X) has a pair of strands standing up. Zasalamel's second costume in Color Edit: what A, B and C are on, no longer "Nothing visible changes".
+- **Soulcalibur III Recomp 0.9.0 is the oldest Access takes** (0.8.0 before): an older one is offered the update at the start (`kOldestRecomp`).
+
+### Fixed
+- **Single-player modes played with player 2's controller:** in Chronicles, L1, R1, L2 and R2 didn't jump between units and strongholds in MOVE, as Access watched the first controller only; nor did it know that such a player had just moved or turned a page, or held Cross in a story, which decides what interrupts and what is said again (`guest::held()`). World Competition's bracket didn't say "Next match" and said a stray "2P", and FIELD MAP in Chronicles' pause menu wasn't read: both looked for "1P" alone.
+- **SELECT and R3 held together are left to the recomp**, whose settings window they open since 0.9.0. Access took the R3 for its context key: let go within a second it described what was selected, held longer it sent the game an R3, and in a match it said a fighter's health (`keys.cpp`).
+- For developers: `tools/hidden.py` runs a test on a Windows desktop that is never shown, `tools/try_update.py` plays both updates through there with GitHub's real releases (one stopped halfway too), and `run_windowed.sh` doesn't take the focus unless told (`--front`).
+
 ## [0.9.12] - 2026-12-22
 
 ### In short

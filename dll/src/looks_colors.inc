@@ -50,5 +50,4 @@
 {"NIGHTMARE", 2, {"Armor.", "Bare body and right arm.", "Mane."}},
 {"ABYSS", 1, {"Flesh and wing tips.", "Glowing ball in the chest.", ""}},
 {"ABYSS", 2, {"Flesh and wing tips.", "Glowing ball in the chest.", ""}},
-// The editor's own colors change, the picture doesn't, from any side (recomp 0.8.0; docs/UPSTREAM.md).
-{"ZASALAMEL", 2, {"Nothing visible changes.", "Nothing visible changes.", "Nothing visible changes."}},
+{"ZASALAMEL", 2, {"Robe with its wide sleeves, and the fringe of the sash.", "Collar of the robe.", "Trousers, and the tassel of the necklace."}},

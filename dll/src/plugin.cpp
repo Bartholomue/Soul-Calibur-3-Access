@@ -1,4 +1,4 @@
-// SC3Access.dll as a plugin of Soulcalibur III Recomp (0.8.0 and later): the one export, sc3_plugin_start, and the wiring of the
+// SC3Access.dll as a plugin of Soulcalibur III Recomp (0.9.0 and later): the one export, sc3_plugin_start, and the wiring of the
 // parts. The recomp's interface is its bozo/port/sc3_plugin.h, explained in its PLUGINS.md; this file alone knows of it and
 // tells the parts what host.h describes. The game loads loader/'s small DLL from game\plugins, and that loads this one.
 //
@@ -61,7 +61,7 @@ namespace
         return slash == std::wstring::npos ? std::string() : sc3a::utf8(path.substr(0, slash + 1));
     }
 
-    // The addresses, from the recomp's sc3_addresses.txt (0.8.0; the same since 0.3.0), by the program the disc starts.
+    // The addresses, from the recomp's sc3_addresses.txt (0.9.0; the same since 0.3.0), by the program the disc starts.
     // The interface doesn't tell them.
     bool describeDisc(const sc3_host &host)
     {
@@ -131,7 +131,7 @@ namespace
         // Play SC3 Access.exe has just said the version: then only the keys.
         const bool launched = std::getenv("SC3_ACCESS_LAUNCHED") != nullptr;
         sc3a::speech::sayOnceInFront((launched ? std::string() : std::string("Soulcalibur III Access ") + kVersion + " loaded. ") +
-                                         sc3a::menu::keysInWords(),
+                                         sc3a::menu::keysInWords() + sc3a::menu::discInWords(),
                                      "start");
         _crt_atexit(&detach);
         g_attached = true;

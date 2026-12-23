@@ -29,6 +29,7 @@ namespace sc3a::keys
         Player g_players[kPlayers];
         uint32_t g_tick = 0;
         bool g_open = false, g_fighting = false, g_prompt = false;
+        int g_owner = 0; // who opened the menu: only their buttons work it
         bool g_context = false; // the context key is ours though g_fighting
         bool g_match = false;
         bool g_map = false; // L3 is ours: Chronicles' map
@@ -58,10 +59,21 @@ namespace sc3a::keys
         {
             Player &p = g_players[player];
             tell(What::Press, player);
-            const bool first = player == 0;
+            const bool owner = player == g_owner;
             // SELECT stays the game's: held alone it opens our menu later (frame()). START+SELECT, or any button with it, is the game's.
-            p.select = button == kSettingsButton && first && !g_open && p.raw == button;
+            // One player at a time: pressed while the other's is down, it is the game's alone, however long it is held (the user, 2026-12-22).
+            p.select = button == kSettingsButton && !g_open && p.raw == button && (g_players[1 - player].raw & kSettingsButton) == 0;
             p.selectSince = g_tick;
+            // SELECT and R3 together open or close the recomp's settings window (0.9.0): R3 is then neither our key nor the game's.
+            if (!g_open && (button == kSettingsButton || button == kContextButton) && (p.raw & kSettingsButton) && (p.raw & kContextButton))
+            {
+                p.context.on = false;
+                if (button == kContextButton)
+                {
+                    p.trapped |= button;
+                    return;
+                }
+            }
             if (!g_open && g_match)
                 for (int side = 0; side < 2; ++side)
                     if (button == kHealthButtons[side])
@@ -70,7 +82,7 @@ namespace sc3a::keys
                         tell(What::Health, player, side);
                         return;
                     }
-            if (button == kContextButton && (g_open ? first : contextOurs()))
+            if (button == kContextButton && (g_open ? owner : contextOurs()))
             {
                 p.context = {true, g_open, g_tick};
                 p.trapped |= button;
@@ -85,7 +97,7 @@ namespace sc3a::keys
             if (!g_open)
                 return;
             p.trapped |= button;
-            if (!first)
+            if (!owner)
                 return;
             switch (button)
             {
@@ -168,14 +180,17 @@ namespace sc3a::keys
         g_match = match;
         g_map = map;
         if (g_open && prompt && !g_prompt)
-            close(What::Cut, 0); // the prompt wants its buttons now, and the player didn't choose it
+            close(What::Cut, g_owner); // the prompt wants its buttons now, and the player didn't choose it
         g_prompt = prompt;
-        Player &p = g_players[0];
-        if (p.select && !g_open && g_tick - p.selectSince >= kOpenHold)
+        for (int player = 0; player < kPlayers; ++player)
         {
+            Player &p = g_players[player];
+            if (!p.select || g_open || g_tick - p.selectSince < kOpenHold)
+                continue;
             p.select = false;
             g_open = true; // in a fight too: the game goes on, and the player chose it (the user, 2026-12-18)
-            tell(What::Open, 0);
+            g_owner = player;
+            tell(What::Open, player);
         }
     }
 
@@ -199,6 +214,7 @@ namespace sc3a::keys
         for (Player &p : g_players)
             p = {};
         g_open = g_fighting = g_prompt = g_context = g_match = g_map = false;
+        g_owner = 0;
         g_events.clear();
     }
 }

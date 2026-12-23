@@ -25,19 +25,20 @@ namespace sc3a::settings
         QuickTimeHandicap, // frames before a quick-time prompt's buttons are drawn that they are read
         UiSounds,
         Ambience, // the volume of the stages' own sounds: 12 is the game's own
-        Attacks1, // the volumes of our sounds in a fight (cues.h): "Player 1 Action Cues"
-        Attacks2,
+        MySide,    // "My Side", when two people play (cues.cpp, mine()): on: player 2's, off: player 1's
+        MyAttacks, // the volumes of our sounds in a fight (cues.h): "My Action Cues"
+        OpponentAttacks,
         AttackTiming,  // "Action Cue Timing": on: Active (as an attack can first hit), off: Startup (as it begins)
-        Stance1,       // "Player 1 Stance Cues": crouching and standing up
-        Stance2,
-        HealthSounds1, // "Player 1 Health Monitor"
-        HealthSounds2,
+        MyStance,       // "My Stance Cues": crouching and standing up
+        OpponentStance,
+        MyHealth, // "My Health Monitor"
+        OpponentHealth,
         Pings, // "Player Pings": L3 and R3
         RingEdge,   // the volumes of the sounds that go on near the ring's edge and a wall (ring.h): "Ring Edge Cues"
         Walls,      // "Wall Cues"
-        EdgePlayer, // "Edge Tracking": whose fighter those two follow: on: player 2's, off: player 1's
+        EdgeOpponent, // "Edge Tracking": whose fighter those two follow: on: the opponent's, off: the player's
         GrabIndicator, // the volume of its tick
-        GrabView,   // "Grab View": whose grab's reach is ticked for: on: the opponent's (player 2's), off: the player's
+        GrabView,   // "Grab View": whose grab's reach is ticked for: on: the opponent's, off: the player's
         UpdateEngine, // the bootstrapper asks GitHub for a newer recomp at each start
         UpdateAccess, // and for a newer version of this
         Options
@@ -49,7 +50,7 @@ namespace sc3a::settings
     void load(const std::string &folder);
 
     // Descriptions on Automatic, the interrupting, Button Help, the health with its name, the sounds or the updates on.
-    // By default all but the descriptions, the interrupting, Action Cue Timing and Edge Tracking are. A number is on when it isn't 0.
+    // By default all but the descriptions, the interrupting, Action Cue Timing, My Side, Edge Tracking and Grab View are. A number is on when it isn't 0.
     bool on(Option option);
     // The option's value: 0 or 1 for a switch.
     int value(Option option);

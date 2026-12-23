@@ -135,7 +135,7 @@ namespace sc3a::chronicles
         static int fieldMap = 0; // frames since one of them was drawn (there is a gap between the two)
         fieldMap = std::any_of(texts.begin(), texts.end(), [](const Text &t) { return t.taken && t.text != "NOW LOADING"; }) ? 0 : fieldMap + 1;
         for (Text &t : texts)
-            if (t.text == "1P PAUSE" && fieldMap < 20 && std::none_of(texts.begin(), texts.end(), [](const Text &o) { return o.text == "CLOSE"; }))
+            if ((t.text == "1P PAUSE" || t.text == "2P PAUSE") && fieldMap < 20 && std::none_of(texts.begin(), texts.end(), [](const Text &o) { return o.text == "CLOSE"; }))
                 t.taken = true;
         readPanel(texts, page);
         const bool briefing = std::any_of(texts.begin(), texts.end(), [](const Text &t) { return t.text == "CHRONICLE BRIEFING"; });
@@ -416,12 +416,8 @@ namespace sc3a::chronicles
             }
         };
 
-        // Whether the first pad's D-pad is held, or its left stick pushed.
-        bool dpad()
-        {
-            const auto pushed = [](uint32_t at) { const int v = u8(at); return v < 0x50 || v > 0xB0; };
-            return (u32(0x46DB10) & 0x3C00u) != 0 || pushed(0x46DBA6) || pushed(0x46DBA7);
-        }
+        // Whether a D-pad is held, or a left stick pushed.
+        bool dpad() { return (guest::held() & 0x3C00u) != 0 || guest::stickPushed(); }
 
         std::string unitType(uint32_t model)
         {
@@ -1153,8 +1149,8 @@ namespace sc3a::chronicles
         g_arrived = false;
         last = frame;
         constexpr uint32_t kL1 = 0x4, kR1 = 0x80, kL2 = 0x2, kR2 = 0x10, kJumps = kL1 | kR1 | kL2 | kR2;
-        static uint32_t lastButtons = 0; // the first pad's buttons, a frame ago
-        const uint32_t buttons = u32(0x46DB10), pressed = buttons & ~lastButtons;
+        static uint32_t lastButtons = 0; // the controllers' buttons, a frame ago
+        const uint32_t buttons = guest::held(), pressed = buttons & ~lastButtons;
         lastButtons = buttons;
         if (f.clock == 0 || u32(f.cursor + 0x90) == 6) // the map is shown, but not the player's yet (or a story's)
             return;

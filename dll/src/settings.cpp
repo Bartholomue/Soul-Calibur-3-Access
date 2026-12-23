@@ -23,7 +23,8 @@ namespace sc3a::settings
             const char *section, *name;
             const char *off, *on; // a switch's words in the file; null for a number
             int low, high, normal; // a number's range and default; a switch's default is normal
-            const char *was = nullptr; // its name in the file before, whose value is carried over
+            // As the file had them before: its names, the newest first, and a switch's words. The value is carried over.
+            const char *was = nullptr, *before = nullptr, *offWas = nullptr, *onWas = nullptr;
         };
         constexpr Entry kEntries[Options] = {
             {"descriptions", "characters", "manual", "automatic", 0, 1, 0},
@@ -42,17 +43,18 @@ namespace sc3a::settings
             {"verbosity", "quick_time_handicap", nullptr, nullptr, 0, kQuickTimeMost, kQuickTimeDefault, "quick_time_buffer"},
             {"sound_effects", "ui_sounds", "off", "on", 0, 1, 1},
             {"sound_effects", "ambience", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
-            {"sound_effects", "player_1_action_cues", nullptr, nullptr, 0, kVolumeMost, 0, "player_1_attack_vector"},
-            {"sound_effects", "player_2_action_cues", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault, "player_2_attack_vector"},
+            {"sound_effects", "my_side", "player_1", "player_2", 0, 1, 0},
+            {"sound_effects", "my_action_cues", nullptr, nullptr, 0, kVolumeMost, 0, "player_1_action_cues", "player_1_attack_vector"},
+            {"sound_effects", "opponent_action_cues", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault, "player_2_action_cues", "player_2_attack_vector"},
             {"sound_effects", "action_cue_timing", "startup", "active", 0, 1, 0, "attack_vector_timing"},
-            {"sound_effects", "player_1_stance_cues", nullptr, nullptr, 0, kVolumeMost, 0},
-            {"sound_effects", "player_2_stance_cues", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
-            {"sound_effects", "player_1_health_monitor", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
-            {"sound_effects", "player_2_health_monitor", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
+            {"sound_effects", "my_stance_cues", nullptr, nullptr, 0, kVolumeMost, 0, "player_1_stance_cues"},
+            {"sound_effects", "opponent_stance_cues", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault, "player_2_stance_cues"},
+            {"sound_effects", "my_health_monitor", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault, "player_1_health_monitor"},
+            {"sound_effects", "opponent_health_monitor", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault, "player_2_health_monitor"},
             {"sound_effects", "player_pings", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
             {"sound_effects", "ring_edge_cues", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
             {"sound_effects", "wall_cues", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
-            {"sound_effects", "edge_tracking", "player_1", "player_2", 0, 1, 0},
+            {"sound_effects", "edge_tracking", "me", "opponent", 0, 1, 0, nullptr, nullptr, "player_1", "player_2"},
             {"sound_effects", "grab_indicator", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
             {"sound_effects", "grab_view", "player", "opponent", 0, 1, 0},
             {"advanced", "automatically_update_game_engine", "off", "on", 0, 1, 1},
@@ -169,7 +171,7 @@ namespace sc3a::settings
             for (int i = 0; i < Options && !known; ++i)
             {
                 const Entry &e = kEntries[i];
-                const bool old = e.was != nullptr && option == e.was;
+                const bool old = (e.was != nullptr && option == e.was) || (e.before != nullptr && option == e.before);
                 if (section != e.section || (option != e.name && !old))
                     continue;
                 scrub = scrub || old;
@@ -181,6 +183,8 @@ namespace sc3a::settings
                     known = number(value, e, g_value[i]);
                 else if ((known = value == e.on || value == e.off))
                     g_value[i] = value == e.on ? 1 : 0;
+                else if (e.onWas != nullptr && (value == e.onWas || value == e.offWas))
+                    g_value[i] = value == e.onWas ? 1 : 0, known = scrub = true;
                 named[i] = named[i] || (known && !old);
             }
             // (An old file's [access_keys] lands here: the keys can no longer be chosen.)

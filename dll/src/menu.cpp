@@ -1,5 +1,6 @@
 #include "menu.h"
 #include "bindings.h"
+#include "guest.h"
 #include "keys.h"
 #include "settings.h"
 
@@ -74,18 +75,18 @@ namespace sc3a::menu
              "A handicap override, unless it is 0: how many frames before the buttons of a quick-time event are drawn they are "
              "read, from 0 to 8. More leaves more time to react, and 0 reads them as they appear. The default is 0 frames."},
         };
-        // The same for both players: describe() puts the number in for #.
+        // The same for both fighters: describe() puts in whose it is for #.
         constexpr const char *kAttackWords =
             "A handicap override, unless Action Cue Timing is Active: you hear an attack before it can be seen. "
-            "Each attack of player #'s fighter makes a short sound, from where the fighter is on the screen. High, middle and "
+            "Each attack of # fighter makes a short sound, from where the fighter is on the screen. High, middle and "
             "low notes are high, mid and low attacks. Horizontal attacks are one soft note, vertical ones are plucked four times quickly, and kicks are one thump, as of a drum. A grab "
             "rises, an attack that can't be guarded growls, and a short rush of air is a wind-up, before an attack whose own sound follows. The note bends up at its end when the fighter is further into the screen, "
             "and down when nearer.";
         constexpr const char *kStanceWords =
-            "A very short falling sound when player #'s fighter crouches, and a rising one when they stand up from it, from where the fighter is. "
+            "A very short falling sound when # fighter crouches, and a rising one when they stand up from it, from where the fighter is. "
             "Some attacks duck too.";
         constexpr const char *kHealthWords =
-            "Bells tell when the health of player #'s fighter falls, from where the fighter is on the screen: one at 75 percent, two at 50, "
+            "Bells tell when the health of # fighter falls, from where the fighter is on the screen: one at 75 percent, two at 50, "
             "three at 25, and a fast alarm at 5.";
         constexpr Entry kSounds[] = {
             {settings::UiSounds, "UI Sounds",
@@ -93,16 +94,19 @@ namespace sc3a::menu
              "This menu makes the sounds of the game's own Options menu. They follow the game's SE VOLUME, in Sound Settings."},
             {settings::Ambience, "Ambience", nullptr,
              "How loud the sounds of the stages are, such as wind, water and crowds, in fights and at the stage select. 12 is as the game has them."},
-            {settings::Attacks1, "Player 1 Action Cues", nullptr, kAttackWords},
-            {settings::Attacks2, "Player 2 Action Cues", nullptr, kAttackWords},
+            {settings::MySide, "My Side",
+             "When two people play, your fighter is player 1's: the options below go by it. Against the computer, your side is known by itself.",
+             "When two people play, your fighter is player 2's: the options below go by it. Against the computer, your side is known by itself."},
+            {settings::MyAttacks, "My Action Cues", nullptr, kAttackWords},
+            {settings::OpponentAttacks, "Opponent Action Cues", nullptr, kAttackWords},
             {settings::AttackTiming, "Action Cue Timing",
              "An attack sounds on its startup, two frames after it begins, so that a grab pressed a little unevenly isn't taken for an attack. That leaves the "
              "most time to react, and is a handicap override: you hear it before it can be clearly seen.",
              "An attack sounds on its first active frame, when it can hit. One that is stopped before that makes no sound."},
-            {settings::Stance1, "Player 1 Stance Cues", nullptr, kStanceWords},
-            {settings::Stance2, "Player 2 Stance Cues", nullptr, kStanceWords},
-            {settings::HealthSounds1, "Player 1 Health Monitor", nullptr, kHealthWords},
-            {settings::HealthSounds2, "Player 2 Health Monitor", nullptr, kHealthWords},
+            {settings::MyStance, "My Stance Cues", nullptr, kStanceWords},
+            {settings::OpponentStance, "Opponent Stance Cues", nullptr, kStanceWords},
+            {settings::MyHealth, "My Health Monitor", nullptr, kHealthWords},
+            {settings::OpponentHealth, "Opponent Health Monitor", nullptr, kHealthWords},
             {settings::Pings, "Player Pings", nullptr,
              "With the health that L3 and R3 say in a match, two notes come from where the fighter is on the screen. The second is higher "
              "when the fighter is further into the screen than the other, and lower when nearer."},
@@ -113,15 +117,15 @@ namespace sc3a::menu
              "A low bass throbs, with soft notes over it, for as long as the fighter chosen with Edge Tracking is near a wall. It comes from the side the wall is on, "
              "grows louder as they come closer, and is higher when the wall is further into the screen than they are, and lower when it is nearer. "
              "A low wall counts too, though a fighter thrown high can go over it."},
-            {settings::EdgePlayer, "Edge Tracking",
-             "Ring Edge Cues and Wall Cues follow player 1's fighter.",
-             "Ring Edge Cues and Wall Cues follow player 2's fighter."},
+            {settings::EdgeOpponent, "Edge Tracking",
+             "Ring Edge Cues and Wall Cues follow your fighter.",
+             "Ring Edge Cues and Wall Cues follow your opponent's fighter."},
             {settings::GrabIndicator, "Grab Indicator", nullptr,
              "One tick when a fighter comes within reach of the other's grab, and the same tick backwards when they leave it, from the side of the one whose grab it is. "
              "The pitch says how the fighter within reach is, an octave each: highest in the air, then standing, crouching, and lowest lying down."},
             {settings::GrabView, "Grab View",
-             "Grab Indicator ticks when the opponent comes within reach of player 1's grab.",
-             "Grab Indicator ticks when player 1 comes within reach of the opponent's grab."},
+             "Grab Indicator ticks when your opponent comes within reach of your grab.",
+             "Grab Indicator ticks when you come within reach of your opponent's grab."},
         };
         constexpr Entry kAdvanced[] = {
             {settings::UpdateEngine, "Automatically update game engine",
@@ -154,25 +158,25 @@ namespace sc3a::menu
             const char *about;
         };
         constexpr Lesson kLessons[] = {
-            {"Horizontal Attack", tones::Horizontal, kHeights, 0.0f, settings::Attacks2,
+            {"Horizontal Attack", tones::Horizontal, kHeights, 0.0f, settings::OpponentAttacks,
              "One soft note: low, middle or high, as the attack is low, mid or high. Stepping to the side doesn't avoid most horizontal attacks."},
-            {"Vertical Attack", tones::Vertical, kHeights, 0.0f, settings::Attacks2,
+            {"Vertical Attack", tones::Vertical, kHeights, 0.0f, settings::OpponentAttacks,
              "A note plucked four times quickly: low, middle or high, as the attack is low, mid or high. Stepping to the side avoids most vertical attacks."},
-            {"Kick", tones::Kick, kHeights, 0.0f, settings::Attacks2, "One thump, as of a drum: low, middle or high, as the kick is low, mid or high."},
-            {"Grab", tones::Grab, nullptr, 0.0f, settings::Attacks2, "A rising note: a throw, with A+G or B+G."},
-            {"Unblockable Attack", tones::Unblockable, nullptr, 0.0f, settings::Attacks2,
+            {"Kick", tones::Kick, kHeights, 0.0f, settings::OpponentAttacks, "One thump, as of a drum: low, middle or high, as the kick is low, mid or high."},
+            {"Grab", tones::Grab, nullptr, 0.0f, settings::OpponentAttacks, "A rising note: a throw, with A+G or B+G."},
+            {"Unblockable Attack", tones::Unblockable, nullptr, 0.0f, settings::OpponentAttacks,
              "A growl: an attack that can't be guarded. A move that can be held may begin with it."},
-            {"Wind-up", tones::WindUp, nullptr, 0.0f, settings::Attacks2,
+            {"Wind-up", tones::WindUp, nullptr, 0.0f, settings::OpponentAttacks,
              "A short rush of air: the fighter winds up for an attack, whose own sound follows as it begins. Only some attacks have one."},
-            {"Attack's Depth", tones::Vertical + tones::Mid, kDepths, 0.0f, settings::Attacks2,
+            {"Attack's Depth", tones::Vertical + tones::Mid, kDepths, 0.0f, settings::OpponentAttacks,
              "Any attack's note bends up at its end when the fighter is further into the screen than the other, and down when nearer. "
              "Here it is a mid vertical attack, bent as far as it goes."},
-            {"Health at 75 percent", tones::Health75, nullptr, 0.0f, settings::HealthSounds2, "One bell: a fighter's health has fallen to 75 percent."},
-            {"Health at 50 percent", tones::Health50, nullptr, 0.0f, settings::HealthSounds2, "Two falling bells: a fighter's health has fallen to 50 percent."},
-            {"Health at 25 percent", tones::Health25, nullptr, 0.0f, settings::HealthSounds2, "Three falling bells: a fighter's health has fallen to 25 percent."},
-            {"Health at 5 percent", tones::Health5, nullptr, 0.0f, settings::HealthSounds2, "A fast alarm: a fighter's health has fallen to 5 percent."},
-            {"Crouching", tones::Crouch, nullptr, 0.0f, settings::Stance2, "A very short falling sound, as a fighter crouches."},
-            {"Standing Up", tones::Stand, nullptr, 0.0f, settings::Stance2, "A very short rising sound, as a fighter stands up from a crouch."},
+            {"Health at 75 percent", tones::Health75, nullptr, 0.0f, settings::OpponentHealth, "One bell: a fighter's health has fallen to 75 percent."},
+            {"Health at 50 percent", tones::Health50, nullptr, 0.0f, settings::OpponentHealth, "Two falling bells: a fighter's health has fallen to 50 percent."},
+            {"Health at 25 percent", tones::Health25, nullptr, 0.0f, settings::OpponentHealth, "Three falling bells: a fighter's health has fallen to 25 percent."},
+            {"Health at 5 percent", tones::Health5, nullptr, 0.0f, settings::OpponentHealth, "A fast alarm: a fighter's health has fallen to 5 percent."},
+            {"Crouching", tones::Crouch, nullptr, 0.0f, settings::OpponentStance, "A very short falling sound, as a fighter crouches."},
+            {"Standing Up", tones::Stand, nullptr, 0.0f, settings::OpponentStance, "A very short rising sound, as a fighter stands up from a crouch."},
             {"Player 1 Ping", tones::Ping1, kDepths, -0.5f, settings::Pings,
              "L3 in a match. The second note is higher than the first when player 1's fighter is further into the screen than the other, and lower "
              "when nearer. Here it comes from the left."},
@@ -212,8 +216,8 @@ namespace sc3a::menu
         int g_page = 0, g_row = 0;
         int g_form = 1; // of the lesson come to: 0 low, 1 the middle, 2 high
 
-        // Whether it is about player 2's fighter.
-        bool second(Option o) { return o == settings::Attacks2 || o == settings::Stance2 || o == settings::HealthSounds2; }
+        // Whether it is about the opponent's fighter.
+        bool second(Option o) { return o == settings::OpponentAttacks || o == settings::OpponentStance || o == settings::OpponentHealth; }
 
         // A switch that is on or off, not a description that is Automatic or Manual.
         bool onOff(Option option) { return option == settings::ButtonsInterrupt || option == settings::ButtonHelp || option >= settings::UiSounds; }
@@ -238,8 +242,10 @@ namespace sc3a::menu
                 return on ? "Verbose" : "Brief";
             if (e.option == settings::AttackTiming)
                 return on ? "Active" : "Startup";
-            if (e.option == settings::EdgePlayer)
+            if (e.option == settings::MySide)
                 return on ? "Player 2" : "Player 1";
+            if (e.option == settings::EdgeOpponent)
+                return on ? "Opponent" : "Me";
             if (e.option == settings::GrabView)
                 return on ? "Opponent" : "Player";
             return onOff(e.option) ? (on ? "On" : "Off") : on ? "Automatic" : "Manual";
@@ -312,9 +318,9 @@ namespace sc3a::menu
             return {o == settings::Walls ? tones::Wall : tones::RingEdge, {}, settings::value(o)};
         if (o == settings::GrabIndicator)
             return {tones::TickStanding, {settings::on(settings::GrabView) ? 0.5f : -0.5f, 0.0f}, settings::value(o)}; // whose grab it is
-        // From the left for player 1 and the right for player 2, as a match begins.
-        const bool attack = o == settings::Attacks1 || o == settings::Attacks2;
-        const bool stance = o == settings::Stance1 || o == settings::Stance2;
+        // The player's from the left and the opponent's from the right, as a match begins for player 1.
+        const bool attack = o == settings::MyAttacks || o == settings::OpponentAttacks;
+        const bool stance = o == settings::MyStance || o == settings::OpponentStance;
         const int tone = attack ? tones::Vertical + tones::Mid : stance ? tones::Crouch : o == settings::Pings ? tones::Ping1 : tones::Health75;
         return {tone, {second(o) ? 0.5f : -0.5f, 0.0f}, settings::value(o)};
     }
@@ -329,7 +335,7 @@ namespace sc3a::menu
         {
             std::string words = e.on;
             if (const size_t at = words.find('#'); at != std::string::npos)
-                words[at] = second(e.option) ? '2' : '1';
+                words.replace(at, 1, second(e.option) ? "your opponent's" : "your");
             return words + " A volume from 0 to 15, like the game's own; 0 is off.";
         }
         if (settings::on(e.option) || e.off == nullptr)
@@ -346,4 +352,6 @@ namespace sc3a::menu
         return "Settings: " + (select.empty() ? std::string("not assigned") : "hold " + select) + ". Context key: " +
                keyWords(keys::kContextButton) + ".";
     }
+
+    std::string discInWords() { return guest::usaDisc() ? "" : " This is not the USA disc: fights have no added sounds, and less is read."; }
 }
