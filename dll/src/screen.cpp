@@ -3726,7 +3726,11 @@ namespace sc3a::screen
                 case keys::What::Describe: words = menu::describe(); break;
                 case keys::What::Left:
                 case keys::What::Right:
-                    words = menu::change(e.what == keys::What::Left ? -1 : 1);
+                case keys::What::Lower:
+                case keys::What::Raise:
+                    // On Learn Sounds Cross, Square, Circle and Triangle only play the sound again, without a word.
+                    if (!menu::learning() || e.what == keys::What::Left || e.what == keys::What::Right)
+                        words = menu::change(e.what == keys::What::Left || e.what == keys::What::Lower ? -1 : 1);
                     if (const menu::Sample s = menu::sample(); s.tone >= 0) // as the game's SE VOLUME does
                         cues::sample(s.tone, s.place, s.volume);
                     else

@@ -28,6 +28,7 @@ namespace sc3a::keys
         Close,    // it has closed: a key
         Cut,      // it has closed: a quick-time prompt has started
         Up, Down, Left, Right, PageLeft, PageRight, Describe, // in the menu
+        Lower, Raise, // in the menu: Cross or Square, Circle or Triangle
         Context,  // the context key, with the menu closed
         Position, // L3 on Chronicles' map, with the menu closed
         Health,   // L3 or R3 in a match: side is whose health

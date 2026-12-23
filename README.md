@@ -182,8 +182,8 @@ start over. It says nothing where there is nothing to describe. When two players
 R3 describes their own choice.
 
 In the settings, Up and Down move, Left and Right change the value, L1 and R1 (Q and E) change the page, and the context key
-explains the option you are on. SELECT (or Tab) closes them, and so does any other button of the game, without doing anything in
-the game. "Settings closed" is followed by what the game shows now. A change counts at once and is saved.
+explains the option you are on. Cross and Square lower a value as Left does, Circle and Triangle raise it as Right does. SELECT (or
+Tab) closes them, and so does any other button of the game (START, L2, R2, L3), without doing anything in the game. "Settings closed" is followed by what the game shows now. A change counts at once and is saved.
 
 - Descriptions: Characters, Costumes, Created Characters, Stages, Weapons, Weapon Effects, Character Creation Items, Alignment
   and Temperament, Map Surroundings (Chronicles of the Sword) and Museum Pictures (the Art Gallery). Each is Manual (you press the context key to hear it) or Automatic (it is read as you move);
@@ -218,11 +218,12 @@ the game. "Settings closed" is followed by what the game shows now. A change cou
 
   Grab Indicator, 0 to 15 and 12 at first: how loud the ticks of a fighter who comes within reach of a grab, or leaves it, are;
 
-  Grab View. Player, as at first, ticks when your opponent comes within reach of your grab; Opponent, when you come within
+  Grab View. Me, as at first, ticks when your opponent comes within reach of your grab; Opponent, when you come within
   reach of theirs;
 - Learn Sounds: each of the sounds of a fight, to get to know them. Up and Down play each as you come to it, in its middle form if
-  it has several. Left plays its low form and Right its high one (an attack low or high, a fighter nearer or further into the
-  screen); a sound with one form plays again. The context key explains it. Nothing is changed here;
+  it has several. Left and Right go round its forms (an attack low, mid or high; a fighter nearer or further into the screen;
+  health at 5, 25, 50 or 75 percent) and play each. Cross, Square, Circle and Triangle play the sound again without speech.
+  The context key explains it. Nothing is changed here;
 - Advanced: Automatically update game engine. On, Play SC3 Access.exe looks for a newer Soulcalibur III Recomp each time you start it,
   and asks before it updates. Off, it doesn't look. Automatically update Access: the same for a newer Soulcalibur III Access.
   These count from the next start.
@@ -241,11 +242,12 @@ Attacks (Opponent Action Cues; My Action Cues for your own, off at first):
 - the note is the height: high for a high attack, middle for a mid, low for a low;
 - the sound is the kind: one soft note for a horizontal attack, a note plucked four times quickly for a vertical one, one thump
   as of a drum for a kick;
-- a rising sound is a grab, and a growl is an attack that can't be guarded. A move that can be held may growl first, then
-  sound as what it becomes;
+- the same sound as a chord, three notes at once, is an attack that can't be guarded: horizontal, vertical or a kick, and high,
+  mid or low, as the others. A move that can be held may begin so, then sound as what it becomes;
+- a rising sound is a grab;
 - a short rush of air is a wind-up: an attack is coming, and its own sound follows as it begins. Only some attacks have one;
 - the note bends up at its end when the fighter is further into the screen than the other, as after a step with Up, and
-  down when nearer.
+  down when nearer (8-Way Position, in Learn Sounds).
 
 Missed attacks sound too. With Action Cue Timing on Startup, as it is at first, this is a handicap override: you hear an attack
 two frames after it begins, before it can be clearly seen. On Active, you hear it as it can first hit, and an attack stopped before that
@@ -276,7 +278,8 @@ Grab range (Grab Indicator): one short tick, as of wood, when your opponent come
 same tick backwards when they leave it. Both come from your own side, as the grab is yours. They sound whatever your opponent is
 doing, and the pitch says how they are, an octave each: highest in the air, then standing, crouching, and lowest lying down. A grab
 mostly catches only a standing fighter. The tick bends up when you are further into the screen than your opponent, and down when
-nearer. With Grab View on Opponent it tells instead when you come within reach of your opponent's grab, and leave it, from their
+nearer. Characters sway as they stand: at the very end of the reach it can tick in and out by itself, and a grab
+may miss there. With Grab View on Opponent it tells instead when you come within reach of your opponent's grab, and leave it, from their
 side.
 
 ## The recomp's own keys
@@ -310,7 +313,7 @@ The folder SC3Access\Log has two new files each time you play. Their names end w
   pressed. It also has the version of the recomp, and when the game's window came to the front
 
 Send the two of the time the problem happened. None is ever deleted: delete old ones whenever you like. Both name the version of Soulcalibur III Access (you also hear it as the game starts:
-"Soulcalibur III Access 0.9.13"). Please send these files, and say the version, with a bug report. What each version changed is
+"Soulcalibur III Access 0.9.14"). Please send these files, and say the version, with a bug report. What each version changed is
 in [the changelog](CHANGELOG.md). Problems with the game itself (graphics, sound, crashes that also happen without
 Soulcalibur III Access) belong to Soulcalibur III Recomp's own GitHub page.
 

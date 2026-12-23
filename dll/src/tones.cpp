@@ -157,41 +157,41 @@ namespace sc3a::tones
             s.note(start, length, f, f, 1.0, kBell);
             s.note(start, length, f * 2.0, f * 2.0, 0.25, {1.0, 0.0, 0.002, 4.0});
         };
-        if (tone < Grab)
+        if (tone < Grab || unblockable(tone))
         {
-            const int height = tone % 3;
-            const double f = kPitch[height];
+            // One that can't be guarded is the same sound in three voices, a diminished chord on its height's note: nothing else here is one.
+            constexpr double kChord[] = {1.0, 1.189207, 1.414214};
+            const int attack = unblockable(tone) ? tone - Unblockable : tone, voices = unblockable(tone) ? 3 : 1, height = attack % 3;
             // The lower a note, the more it needs above it to be heard at all.
             const double bright = height == Low ? 2.6 : height == Mid ? 1.2 : 0.8;
-            if (tone < Vertical)
+            for (int voice = 0; voice < voices; ++voice)
             {
-                s.note(0.0, 0.085, f, f, 1.0, {1.0, 0.9 * bright, 0.009, 1.1});
-                s.note(0.0, 0.085, f * 2.0, f * 2.0, 0.3, {1.0, 0.0, 0.012, 1.5});
-                s.air(0.0, 0.085, f * 5.0, f * 3.0, 0.35, 0.015, 0.7);
-            }
-            else if (tone < Kick)
-                for (int i = 0; i < 4; ++i)
+                const double f = kPitch[height] * kChord[voice];
+                if (attack < Vertical)
                 {
-                    s.note(i * 0.027, 0.026, f, f, 1.0, {2.0, 2.0 * bright, 0.0015, 3.2});
-                    s.note(i * 0.027, 0.026, f * 4.0, f * 4.0, 0.22, {1.0, 0.0, 0.0015, 4.5});
+                    s.note(0.0, 0.085, f, f, 1.0, {1.0, 0.9 * bright, 0.009, 1.1});
+                    s.note(0.0, 0.085, f * 2.0, f * 2.0, 0.3, {1.0, 0.0, 0.012, 1.5});
                 }
-            else // one thump: struck, out of tune with itself and falling, where a horizontal comes in softly and stays
-            {
-                s.note(0.0, 0.09, f * 1.6, f, 1.0, {1.41, 1.5 * bright, 0.0015, 2.6});
-                s.air(0.0, 0.012, 1800.0, 900.0, 0.5, 0.001, 1.0);
+                else if (attack < Kick)
+                    for (int i = 0; i < 4; ++i)
+                    {
+                        s.note(i * 0.027, 0.026, f, f, 1.0, {2.0, 2.0 * bright, 0.0015, 3.2});
+                        s.note(i * 0.027, 0.026, f * 4.0, f * 4.0, 0.22, {1.0, 0.0, 0.0015, 4.5});
+                    }
+                else // one thump: struck, out of tune with itself and falling, where a horizontal comes in softly and stays
+                    s.note(0.0, 0.09, f * 1.6, f, 1.0, {1.41, 1.5 * bright, 0.0015, 2.6});
             }
+            if (attack < Vertical)
+                s.air(0.0, 0.085, kPitch[height] * 5.0, kPitch[height] * 3.0, 0.35, 0.015, 0.7);
+            else if (attack >= Kick)
+                s.air(0.0, 0.012, 1800.0, 900.0, 0.5, 0.001, 1.0);
             return s.done();
         }
         switch (tone)
         {
         case Grab: // a note and its fifth, rising together
-            s.note(0.0, 0.11, 330.0, 880.0, 1.0, {2.0, 0.8, 0.006, 0.4});
-            s.note(0.0, 0.11, 330.0 * kFifth, 880.0 * kFifth, 0.35, {1.0, 0.3, 0.01, 0.4});
-            break;
-        case Unblockable: // two notes a half tone apart beat against each other, and a third out of tune with both: it growls
-            s.note(0.0, 0.112, 185.0, 165.0, 1.0, {1.7, 2.6, 0.004, 0.5});
-            s.note(0.0, 0.112, 196.0, 175.0, 1.0, {1.0, 2.2, 0.004, 0.5});
-            s.note(0.0, 0.112, 98.0, 87.0, 0.6, {1.5, 2.5, 0.004, 0.5});
+            s.note(0.0, 0.107, 330.0, 880.0, 1.0, {2.0, 0.8, 0.006, 0.4});
+            s.note(0.0, 0.107, 330.0 * kFifth, 880.0 * kFifth, 0.35, {1.0, 0.3, 0.01, 0.4});
             break;
         case Health75: bell(0.0, 0.12, 1046.5); break;
         case Health50:
@@ -244,7 +244,8 @@ namespace sc3a::tones
     {
         static constexpr const char *kNames[Tones] = {
             "low horizontal", "mid horizontal", "high horizontal", "low vertical", "mid vertical", "high vertical",
-            "low kick", "mid kick", "high kick", "grab", "unblockable", "health 75", "health 50", "health 25", "health 5", "wind-up", "crouch", "stand", "ping 1", "ping 2", "grab range, lying", "grab range, crouching", "grab range, standing", "grab range, in the air",
+            "low kick", "mid kick", "high kick", "grab", "unblockable low horizontal", "unblockable mid horizontal", "unblockable high horizontal",
+            "unblockable low vertical", "unblockable mid vertical", "unblockable high vertical", "unblockable low kick", "unblockable mid kick", "unblockable high kick", "health 75", "health 50", "health 25", "health 5", "wind-up", "crouch", "stand", "ping 1", "ping 2", "grab range, lying", "grab range, crouching", "grab range, standing", "grab range, in the air",
             "out of grab range, lying", "out of grab range, crouching", "out of grab range, standing", "out of grab range, in the air",
             "ring edge", "wall"};
         return tone >= 0 && tone < Tones ? kNames[tone] : "?";
@@ -284,7 +285,7 @@ namespace sc3a::tones
 
     Voice placed(int tone, const std::vector<float> &samples, Place place, int rate)
     {
-        constexpr double kPingSteps = 7.0, kBendSteps = 3.0; // half tones, at the most
+        constexpr double kPingSteps = 7.0, kBendSteps = 5.0; // half tones, at the most (3 passed for no bend at all: the user, 2026-12-22)
         const double side = std::clamp(place.side, -1.0f, 1.0f), depth = std::clamp(place.depth, -1.0f, 1.0f);
         const bool ping = tone == Ping1 || tone == Ping2, flat = tone >= Health75 && tone < Ping1;
         Voice v;

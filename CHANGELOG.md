@@ -11,6 +11,26 @@ Unreleased; `tools/make_dist.sh` moves nothing by itself and refuses to build wh
 
 ## [Unreleased]
 
+## [0.9.14] - 2026-12-23
+
+### In short
+- An attack that can't be guarded now says what it is: the sound of a horizontal, a vertical or a kick, low, mid or high, as a chord instead of the single note. The growl is gone.
+- In the settings, Cross and Square lower a value, Circle and Triangle raise it. They no longer close the settings: SELECT does.
+- Learn Sounds: Left and Right go round all the forms of a sound, and Cross, Square, Circle and Triangle play it again without speech.
+- The bend that tells whether an attacker is further into the screen or nearer is easier to hear. In Learn Sounds it is now called 8-Way Position.
+
+### Added
+- **Cross, Square, Circle and Triangle in the settings:** Cross and Square do what Left does, Circle and Triangle what Right does. On Learn Sounds each plays the sound again, without a word (`keys::What::Lower`, `Raise`).
+
+### Changed
+- **Unblockable attacks have a sound for each kind and height,** nine in all: that of the attack itself as a chord, heard instead of the single note. Before, all of them growled, and nothing told whether to step or to jump (`cues::toneOf()`, `tones::Unblockable`). Learn Sounds has three rows for them.
+- **Learn Sounds, Left and Right go from one form to the next,** and past the last to the first. Before, Left always played the low one and Right the high one, and the middle one was heard only on arriving.
+- **Learn Sounds, the four health bells are one row,** Health Monitor: 75, 50, 25 and 5 percent.
+- **Learn Sounds, "Attack's Depth" is now 8-Way Position,** Nearer or Further into the screen, and plays a horizontal attack. It played a vertical one, first without any bend: the very sound of Vertical Attack.
+- **An attack's note bends by up to 5 half tones instead of 3** when the attacker is further into the screen or nearer, in fights too; so do the ticks of the Grab Indicator. 3 could hardly be heard (`kBendSteps`).
+- **Grab View is Me or Opponent**, as Edge Tracking is. It was Player or Opponent; the choice is kept.
+- The settings are closed with SELECT, START, L2, R2 or L3; Cross, Square, Circle and Triangle did it too.
+
 ## [0.9.13] - 2026-12-22
 
 ### In short
