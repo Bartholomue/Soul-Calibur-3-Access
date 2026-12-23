@@ -160,7 +160,7 @@ namespace sc3a::cues
             if (active && f.tone != tones::WindUp)
                 return due(f, speed);
             // Many begin as their unblockable form for a frame, and stay it only if the button is held.
-            return f.count >= kSure && (f.tone != tones::Unblockable || f.frame >= kSure);
+            return f.count >= kSure && (!tones::unblockable(f.tone) || f.frame >= kSure);
         }
 
         void attack(int side, Fighter &f)
@@ -256,7 +256,8 @@ namespace sc3a::cues
             g_grabberMoved = moving;
             if (moving)
                 return;
-            // A body sways by up to 0.1 as it stands, once a second: one who does so at the end of the reach has not left it. Who stays beyond it for longer has.
+            // A body sways as it stands, once a second: one who does so by up to 0.1 at the end of the reach has not left it. Who stays beyond it for longer has.
+            // Some sway further (Tira with Cassandra, 0.12), and tick each time: the grab does miss then, and the user wants to hear it (2026-12-22).
             constexpr float kSway = 0.1f;
             constexpr int kOneSway = 75; // frames
             const float reach = grabReach(fight::style(1 - side), fight::style(side)) + 0.005f; // the table has whole centimetres
@@ -365,13 +366,12 @@ namespace sc3a::cues
         if (!(whom & (kStanding | kCrouching | kLying)))
             return -1;
         const bool onGround = !(whom & (kStanding | kCrouching)); // it strikes only a fighter who lies there
-        if (!(whom & (kGuard | kLowGuard)) && !onGround)
-            return tones::Unblockable;
-        // Low: to be guarded crouching. What either guard stops is low when it can be jumped over (a special low), mid otherwise.
-        const bool low = onGround || ((whom & kLowGuard) && (!(whom & kGuard) || !(whom & kThrough)));
+        const bool unblockable = !(whom & (kGuard | kLowGuard)) && !onGround;
+        // Low: to be guarded crouching. What either guard stops, or none, is low when it can be jumped over (a special low), mid otherwise.
+        const bool low = onGround || (unblockable && !(whom & kThrough)) || ((whom & kLowGuard) && (!(whom & kGuard) || !(whom & kThrough)));
         const int height = low ? tones::Low : (whom & kCrouching) ? tones::Mid : tones::High;
         const int strikes = (how >> 4) & 0xF;
-        return (strikes == 0 ? tones::Horizontal : strikes == 1 ? tones::Vertical : tones::Kick) + height;
+        return (unblockable ? tones::Unblockable : 0) + (strikes == 0 ? tones::Horizontal : strikes == 1 ? tones::Vertical : tones::Kick) + height;
     }
 
     int toneOf(float before, float after)

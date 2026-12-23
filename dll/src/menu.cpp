@@ -79,8 +79,8 @@ namespace sc3a::menu
         constexpr const char *kAttackWords =
             "A handicap override, unless Action Cue Timing is Active: you hear an attack before it can be seen. "
             "Each attack of # fighter makes a short sound, from where the fighter is on the screen. High, middle and "
-            "low notes are high, mid and low attacks. Horizontal attacks are one soft note, vertical ones are plucked four times quickly, and kicks are one thump, as of a drum. A grab "
-            "rises, an attack that can't be guarded growls, and a short rush of air is a wind-up, before an attack whose own sound follows. The note bends up at its end when the fighter is further into the screen, "
+            "low notes are high, mid and low attacks. Horizontal attacks are one soft note, vertical ones are plucked four times quickly, and kicks are one thump, as of a drum. The same "
+            "sound as a chord is an attack that can't be guarded. A grab rises, and a short rush of air is a wind-up, before an attack whose own sound follows. The note bends up at its end when the fighter is further into the screen, "
             "and down when nearer.";
         constexpr const char *kStanceWords =
             "A very short falling sound when # fighter crouches, and a rising one when they stand up from it, from where the fighter is. "
@@ -137,8 +137,8 @@ namespace sc3a::menu
              "Play SC3 Access doesn't look for a newer Soulcalibur III Access. This counts from the next start.",
              "Each time it starts, Play SC3 Access looks for a newer Soulcalibur III Access, and asks before it updates. This counts from the next start."},
         };
-        // A page to hear the fight's sounds on: each plays as it is come to, in its middle form if it has three; Left plays the low form and Right
-        // the high one. Nothing is a setting here.
+        // A page to hear the fight's sounds on: each plays as it is come to, in its first form; Left and Right go round its forms, from the
+        // lowest to the highest, and play each. Nothing is a setting here.
         struct Form
         {
             const char *name;
@@ -147,54 +147,64 @@ namespace sc3a::menu
         };
         constexpr Form kHeights[] = {{"Low", {}, tones::Low}, {"Mid", {}, tones::Mid}, {"High", {}, tones::High}};
         constexpr Form kDepths[] = {{"Nearer", {0.0f, -1.0f}, 0}, {"Level", {}, 0}, {"Further into the screen", {0.0f, 1.0f}, 0}};
+        constexpr Form kBends[] = {{"Nearer", {0.0f, -1.0f}, 0}, {"Further into the screen", {0.0f, 1.0f}, 0}}; // (level it would be the attack itself)
         constexpr Form kPostures[] = {{"Crouching", {}, -1}, {"Standing", {}, 0}, {"In the air", {}, 1}};
+        constexpr Form kShares[] = {{"5 percent", {}, 3}, {"25 percent", {}, 2}, {"50 percent", {}, 1}, {"75 percent", {}, 0}};
+        struct Forms
+        {
+            const Form *all = nullptr; // null: it has one form only
+            int count = 0, first = 0;  // first: the one it is come to in
+        };
+        constexpr Forms kOne, kThreeHeights = {kHeights, 3, 1}, kThreeDepths = {kDepths, 3, 1}, kTwoBends = {kBends, 2, 1}, kThreePostures = {kPostures, 3, 1}, kFourShares = {kShares, 4, 3};
         struct Lesson
         {
             const char *name;
             int tone;
-            const Form *forms; // three; null: it has one form only
-            float side;        // where it comes from
-            Option volume;     // it is as loud as this option's sounds
+            Forms forms;
+            float side;    // where it comes from
+            Option volume; // it is as loud as this option's sounds
             const char *about;
         };
         constexpr Lesson kLessons[] = {
-            {"Horizontal Attack", tones::Horizontal, kHeights, 0.0f, settings::OpponentAttacks,
+            {"Horizontal Attack", tones::Horizontal, kThreeHeights, 0.0f, settings::OpponentAttacks,
              "One soft note: low, middle or high, as the attack is low, mid or high. Stepping to the side doesn't avoid most horizontal attacks."},
-            {"Vertical Attack", tones::Vertical, kHeights, 0.0f, settings::OpponentAttacks,
+            {"Vertical Attack", tones::Vertical, kThreeHeights, 0.0f, settings::OpponentAttacks,
              "A note plucked four times quickly: low, middle or high, as the attack is low, mid or high. Stepping to the side avoids most vertical attacks."},
-            {"Kick", tones::Kick, kHeights, 0.0f, settings::OpponentAttacks, "One thump, as of a drum: low, middle or high, as the kick is low, mid or high."},
-            {"Grab", tones::Grab, nullptr, 0.0f, settings::OpponentAttacks, "A rising note: a throw, with A+G or B+G."},
-            {"Unblockable Attack", tones::Unblockable, nullptr, 0.0f, settings::OpponentAttacks,
-             "A growl: an attack that can't be guarded. A move that can be held may begin with it."},
-            {"Wind-up", tones::WindUp, nullptr, 0.0f, settings::OpponentAttacks,
+            {"Kick", tones::Kick, kThreeHeights, 0.0f, settings::OpponentAttacks, "One thump, as of a drum: low, middle or high, as the kick is low, mid or high."},
+            {"Unblockable Horizontal", tones::Unblockable + tones::Horizontal, kThreeHeights, 0.0f, settings::OpponentAttacks,
+             "The sound of a horizontal attack as a chord: one that can't be guarded. It is heard instead of the single note. A move that can be held may begin with it."},
+            {"Unblockable Vertical", tones::Unblockable + tones::Vertical, kThreeHeights, 0.0f, settings::OpponentAttacks,
+             "The sound of a vertical attack as a chord: one that can't be guarded. It is heard instead of the single note. A move that can be held may begin with it."},
+            {"Unblockable Kick", tones::Unblockable + tones::Kick, kThreeHeights, 0.0f, settings::OpponentAttacks,
+             "The sound of a kick as a chord: one that can't be guarded. It is heard instead of the single thump."},
+            {"Grab", tones::Grab, kOne, 0.0f, settings::OpponentAttacks, "A rising note: a throw, with A+G or B+G."},
+            {"Wind-up", tones::WindUp, kOne, 0.0f, settings::OpponentAttacks,
              "A short rush of air: the fighter winds up for an attack, whose own sound follows as it begins. Only some attacks have one."},
-            {"Attack's Depth", tones::Vertical + tones::Mid, kDepths, 0.0f, settings::OpponentAttacks,
-             "Any attack's note bends up at its end when the fighter is further into the screen than the other, and down when nearer. "
-             "Here it is a mid vertical attack, bent as far as it goes."},
-            {"Health at 75 percent", tones::Health75, nullptr, 0.0f, settings::OpponentHealth, "One bell: a fighter's health has fallen to 75 percent."},
-            {"Health at 50 percent", tones::Health50, nullptr, 0.0f, settings::OpponentHealth, "Two falling bells: a fighter's health has fallen to 50 percent."},
-            {"Health at 25 percent", tones::Health25, nullptr, 0.0f, settings::OpponentHealth, "Three falling bells: a fighter's health has fallen to 25 percent."},
-            {"Health at 5 percent", tones::Health5, nullptr, 0.0f, settings::OpponentHealth, "A fast alarm: a fighter's health has fallen to 5 percent."},
-            {"Crouching", tones::Crouch, nullptr, 0.0f, settings::OpponentStance, "A very short falling sound, as a fighter crouches."},
-            {"Standing Up", tones::Stand, nullptr, 0.0f, settings::OpponentStance, "A very short rising sound, as a fighter stands up from a crouch."},
-            {"Player 1 Ping", tones::Ping1, kDepths, -0.5f, settings::Pings,
+            {"8-Way Position", tones::Horizontal + tones::Mid, kTwoBends, 0.0f, settings::OpponentAttacks,
+             "Not a sound of its own: where the attacker stands after moving into the screen or out of it. The note of any attack bends up at its end when they are further into the screen "
+             "than the other fighter, and down when nearer. Side by side, it doesn't bend. Here it is a mid horizontal attack, bent as far as it goes."},
+            {"Health Monitor", tones::Health75, kFourShares, 0.0f, settings::OpponentHealth,
+             "A fighter's health has fallen: one bell at 75 percent, two falling bells at 50, three at 25, and a fast alarm at 5."},
+            {"Crouching", tones::Crouch, kOne, 0.0f, settings::OpponentStance, "A very short falling sound, as a fighter crouches."},
+            {"Standing Up", tones::Stand, kOne, 0.0f, settings::OpponentStance, "A very short rising sound, as a fighter stands up from a crouch."},
+            {"Player 1 Ping", tones::Ping1, kThreeDepths, -0.5f, settings::Pings,
              "L3 in a match. The second note is higher than the first when player 1's fighter is further into the screen than the other, and lower "
              "when nearer. Here it comes from the left."},
-            {"Player 2 Ping", tones::Ping2, kDepths, 0.5f, settings::Pings,
+            {"Player 2 Ping", tones::Ping2, kThreeDepths, 0.5f, settings::Pings,
              "R3 in a match. The second note is higher than the first when player 2's fighter is further into the screen than the other, and lower "
              "when nearer. Here it comes from the right."},
-            {"Grab Range", tones::TickStanding, kPostures, 0.0f, settings::GrabIndicator,
+            {"Grab Range", tones::TickStanding, kThreePostures, 0.0f, settings::GrabIndicator,
              "One tick: a fighter has come within reach of the other's grab. The pitch says how they are: crouching, standing or in the air."},
-            {"Grab Range, Lying Down", tones::TickLying, nullptr, 0.0f, settings::GrabIndicator,
+            {"Grab Range, Lying Down", tones::TickLying, kOne, 0.0f, settings::GrabIndicator,
              "The lowest tick: the fighter within reach of the other's grab is lying down."},
-            {"Out of Grab Range", tones::OutStanding, kPostures, 0.0f, settings::GrabIndicator,
+            {"Out of Grab Range", tones::OutStanding, kThreePostures, 0.0f, settings::GrabIndicator,
              "The tick backwards: the fighter has left the reach of the other's grab. The pitch says how they are: crouching, standing or in the air."},
-            {"Out of Grab Range, Lying Down", tones::OutLying, nullptr, 0.0f, settings::GrabIndicator,
+            {"Out of Grab Range, Lying Down", tones::OutLying, kOne, 0.0f, settings::GrabIndicator,
              "The lowest tick backwards: the fighter has left the reach of the other's grab, lying down."},
-            {"Ring Edge", tones::RingEdge, kDepths, 0.0f, settings::RingEdge,
+            {"Ring Edge", tones::RingEdge, kThreeDepths, 0.0f, settings::RingEdge,
              "Wind: an edge of the ring that can be fallen over is near. In a match it goes on for as long as it is, louder the closer it is, from the side it is on. "
              "It is higher when the edge is further into the screen than the fighter, and lower when nearer."},
-            {"Wall", tones::Wall, kDepths, 0.0f, settings::Walls,
+            {"Wall", tones::Wall, kThreeDepths, 0.0f, settings::Walls,
              "A low, throbbing bass, with soft notes over it: a wall is near. In a match it goes on for as long as it is, louder the closer it is, from the side it is on. "
              "It is higher when the wall is further into the screen than the fighter, and lower when nearer."},
         };
@@ -214,7 +224,7 @@ namespace sc3a::menu
         constexpr int kPageCount = static_cast<int>(std::size(kPages));
 
         int g_page = 0, g_row = 0;
-        int g_form = 1; // of the lesson come to: 0 low, 1 the middle, 2 high
+        int g_form = 0; // of the lesson come to, if it has several
 
         // Whether it is about the opponent's fighter.
         bool second(Option o) { return o == settings::OpponentAttacks || o == settings::OpponentStance || o == settings::OpponentHealth; }
@@ -244,19 +254,20 @@ namespace sc3a::menu
                 return on ? "Active" : "Startup";
             if (e.option == settings::MySide)
                 return on ? "Player 2" : "Player 1";
-            if (e.option == settings::EdgeOpponent)
+            if (e.option == settings::EdgeOpponent || e.option == settings::GrabView)
                 return on ? "Opponent" : "Me";
-            if (e.option == settings::GrabView)
-                return on ? "Opponent" : "Player";
             return onOff(e.option) ? (on ? "On" : "Off") : on ? "Automatic" : "Manual";
         }
 
-        std::string row()
+        // Comes to a row of the page, and says it.
+        std::string row(int to)
         {
+            g_row = to;
             if (learning())
             {
                 const Lesson &l = kLessons[g_row];
-                return l.name + (l.forms != nullptr ? std::string(": ") + l.forms[g_form].name : std::string());
+                g_form = l.forms.first;
+                return l.name + (l.forms.all != nullptr ? std::string(": ") + l.forms.all[g_form].name : std::string());
             }
             return std::string(entry().name) + ": " + value(entry());
         }
@@ -267,32 +278,32 @@ namespace sc3a::menu
     std::string open()
     {
         bindings::refresh();
-        g_page = g_row = 0, g_form = 1;
-        return std::string("SC3 Access Settings. ") + kPages[0].name + ". " + row();
+        g_page = 0;
+        return std::string("SC3 Access Settings. ") + kPages[0].name + ". " + row(0);
     }
 
     std::string move(int step)
     {
         bindings::refresh();
-        g_row = wrapped(g_row + step, kPages[g_page].count), g_form = 1;
-        return row();
+        return row(wrapped(g_row + step, kPages[g_page].count));
     }
 
     std::string page(int step)
     {
         bindings::refresh();
         g_page = wrapped(g_page + step, kPageCount);
-        g_row = 0, g_form = 1;
-        return std::string(kPages[g_page].name) + ". " + row();
+        return std::string(kPages[g_page].name) + ". " + row(0);
     }
 
     std::string change(int step)
     {
         if (learning())
         {
-            g_form = step < 0 ? 0 : 2;
-            const Lesson &l = kLessons[g_row];
-            return l.forms != nullptr ? l.forms[g_form].name : std::string();
+            const Forms &f = kLessons[g_row].forms;
+            if (f.all == nullptr)
+                return {};
+            g_form = wrapped(g_form + step, f.count);
+            return f.all[g_form].name;
         }
         const Entry &e = entry();
         if (settings::isNumber(e.option))
@@ -308,7 +319,7 @@ namespace sc3a::menu
         {
             const Lesson &l = kLessons[g_row];
             const int volume = settings::value(l.volume); // off: to be heard here all the same
-            const Form form = l.forms != nullptr ? l.forms[g_form] : Form{};
+            const Form form = l.forms.all != nullptr ? l.forms.all[g_form] : Form{};
             return {l.tone + form.more, {l.side, form.place.depth}, volume != 0 ? volume : settings::kVolumeDefault};
         }
         const Option o = entry().option;

@@ -15,8 +15,8 @@ namespace sc3a::tones
         Vertical = 3,   // plucked, four times quickly
         Kick = 6,       // one thump, as of a drum
         Grab = 9,       // rises
-        Unblockable,    // growls
-        Health75,       // one bell
+        Unblockable,    // an attack that can't be guarded: its own sound as a chord. Unblockable + its kind + its height
+        Health75 = 19,  // one bell
         Health50,       // two, falling
         Health25,       // three, falling
         Health5,        // a fast alarm
@@ -46,6 +46,7 @@ namespace sc3a::tones
     constexpr double kLongest = 0.125; // seconds
     constexpr int kLoops = 2;          // RingEdge and Wall
     constexpr double kLoopSample = 3.0; // seconds of one, when our menu plays it: a gust or a note is in it
+    constexpr bool unblockable(int tone) { return tone >= Unblockable && tone < Health75; }
     constexpr bool goesOn(int tone) { return tone == RingEdge || tone == Wall; }
 
     // Its samples, one channel, within -1 to 1, all about as loud to the ear. Nothing for one that goes on.

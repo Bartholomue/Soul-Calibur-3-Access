@@ -105,6 +105,10 @@ namespace sc3a::keys
             case SC3A_PAD_DOWN: tell(What::Down, player); break;
             case SC3A_PAD_LEFT: tell(What::Left, player); break;
             case SC3A_PAD_RIGHT: tell(What::Right, player); break;
+            case SC3A_PAD_CROSS:
+            case SC3A_PAD_SQUARE: tell(What::Lower, player); break;
+            case SC3A_PAD_CIRCLE:
+            case SC3A_PAD_TRIANGLE: tell(What::Raise, player); break;
             case SC3A_PAD_L1: tell(What::PageLeft, player); break;
             case SC3A_PAD_R1: tell(What::PageRight, player); break;
             default: close(What::Close, player); break; // SELECT too

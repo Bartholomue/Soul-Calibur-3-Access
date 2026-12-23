@@ -10,7 +10,7 @@ namespace sc3a::menu
 {
     std::string open();           // "SC3 Access Settings. Descriptions. Characters: Manual"
     std::string move(int step);   // up -1, down 1: the option come to, with its value
-    std::string change(int step); // left -1, right 1: the new value, which is live and saved; on Learn Sounds the sound's low or high form
+    std::string change(int step); // left -1, right 1: the new value, which is live and saved; on Learn Sounds the sound's next form, round and round
     std::string page(int step);   // L1 -1, R1 1: the page, then its first option
     std::string describe();       // what the option does as it is now
 
