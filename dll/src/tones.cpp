@@ -173,17 +173,19 @@ namespace sc3a::tones
                     s.note(0.0, 0.085, f * 2.0, f * 2.0, 0.3, {1.0, 0.0, 0.012, 1.5});
                 }
                 else if (attack < Kick)
-                    for (int i = 0; i < 4; ++i)
-                    {
-                        s.note(i * 0.027, 0.026, f, f, 1.0, {2.0, 2.0 * bright, 0.0015, 3.2});
-                        s.note(i * 0.027, 0.026, f * 4.0, f * 4.0, 0.22, {1.0, 0.0, 0.0015, 4.5});
-                    }
+                {
+                    // One hard, solid note: hollow and full from its first moment, where a horizontal is soft and breathes. In a chord it is less bright, or the voices blur.
+                    s.note(0.0, 0.105, f, f, 1.0, {2.0, 2.3 * (voices > 1 ? 0.6 : 1.0) * bright, 0.001, 0.7});
+                    s.note(0.0, 0.05, f * 4.0, f * 4.0, 0.2 / voices, {1.0, 0.0, 0.001, 4.0});
+                }
                 else // one thump: struck, out of tune with itself and falling, where a horizontal comes in softly and stays
                     s.note(0.0, 0.09, f * 1.6, f, 1.0, {1.41, 1.5 * bright, 0.0015, 2.6});
             }
             if (attack < Vertical)
                 s.air(0.0, 0.085, kPitch[height] * 5.0, kPitch[height] * 3.0, 0.35, 0.015, 0.7);
-            else if (attack >= Kick)
+            else if (attack < Kick) // the blow it begins with
+                s.air(0.0, 0.006, 2400.0, 1600.0, 0.6, 0.0008, 1.0);
+            else
                 s.air(0.0, 0.012, 1800.0, 900.0, 0.5, 0.001, 1.0);
             return s.done();
         }

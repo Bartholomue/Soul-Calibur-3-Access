@@ -79,10 +79,10 @@ namespace sc3a::menu
         constexpr const char *kAttackWords =
             "A handicap override, unless Action Cue Timing is Active: you hear an attack before it can be seen. "
             "Each attack of # fighter makes a short sound, from where the fighter is on the screen. High, middle and "
-            "low notes are high, mid and low attacks. Horizontal attacks are one soft note, vertical ones are plucked four times quickly, and kicks are one thump, as of a drum. The same "
+            "low notes are high, mid and low attacks. Horizontal attacks are one soft note, vertical ones are one hard, solid note, and kicks are one thump, as of a drum. The same "
             "sound as a chord is an attack that can't be guarded. A grab rises, and a short rush of air is a wind-up, before an attack whose own sound follows. The note bends up at its end when the fighter is further into the screen, "
             "and down when nearer.";
-        constexpr const char *kStanceWords =
+        constexpr const char *kPostureWords =
             "A very short falling sound when # fighter crouches, and a rising one when they stand up from it, from where the fighter is. "
             "Some attacks duck too.";
         constexpr const char *kHealthWords =
@@ -103,8 +103,8 @@ namespace sc3a::menu
              "An attack sounds on its startup, two frames after it begins, so that a grab pressed a little unevenly isn't taken for an attack. That leaves the "
              "most time to react, and is a handicap override: you hear it before it can be clearly seen.",
              "An attack sounds on its first active frame, when it can hit. One that is stopped before that makes no sound."},
-            {settings::MyStance, "My Stance Cues", nullptr, kStanceWords},
-            {settings::OpponentStance, "Opponent Stance Cues", nullptr, kStanceWords},
+            {settings::MyPosture, "My Posture Cues", nullptr, kPostureWords},
+            {settings::OpponentPosture, "Opponent Posture Cues", nullptr, kPostureWords},
             {settings::MyHealth, "My Health Monitor", nullptr, kHealthWords},
             {settings::OpponentHealth, "Opponent Health Monitor", nullptr, kHealthWords},
             {settings::Pings, "Player Pings", nullptr,
@@ -149,13 +149,14 @@ namespace sc3a::menu
         constexpr Form kDepths[] = {{"Nearer", {0.0f, -1.0f}, 0}, {"Level", {}, 0}, {"Further into the screen", {0.0f, 1.0f}, 0}};
         constexpr Form kBends[] = {{"Nearer", {0.0f, -1.0f}, 0}, {"Further into the screen", {0.0f, 1.0f}, 0}}; // (level it would be the attack itself)
         constexpr Form kPostures[] = {{"Crouching", {}, -1}, {"Standing", {}, 0}, {"In the air", {}, 1}};
+        constexpr Form kChanges[] = {{"Crouching", {}, 0}, {"Standing Up", {}, tones::Stand - tones::Crouch}};
         constexpr Form kShares[] = {{"5 percent", {}, 3}, {"25 percent", {}, 2}, {"50 percent", {}, 1}, {"75 percent", {}, 0}};
         struct Forms
         {
             const Form *all = nullptr; // null: it has one form only
             int count = 0, first = 0;  // first: the one it is come to in
         };
-        constexpr Forms kOne, kThreeHeights = {kHeights, 3, 1}, kThreeDepths = {kDepths, 3, 1}, kTwoBends = {kBends, 2, 1}, kThreePostures = {kPostures, 3, 1}, kFourShares = {kShares, 4, 3};
+        constexpr Forms kOne, kThreeHeights = {kHeights, 3, 1}, kThreeDepths = {kDepths, 3, 1}, kTwoBends = {kBends, 2, 1}, kThreePostures = {kPostures, 3, 1}, kFourShares = {kShares, 4, 3}, kTwoChanges = {kChanges, 2, 0};
         struct Lesson
         {
             const char *name;
@@ -169,7 +170,7 @@ namespace sc3a::menu
             {"Horizontal Attack", tones::Horizontal, kThreeHeights, 0.0f, settings::OpponentAttacks,
              "One soft note: low, middle or high, as the attack is low, mid or high. Stepping to the side doesn't avoid most horizontal attacks."},
             {"Vertical Attack", tones::Vertical, kThreeHeights, 0.0f, settings::OpponentAttacks,
-             "A note plucked four times quickly: low, middle or high, as the attack is low, mid or high. Stepping to the side avoids most vertical attacks."},
+             "One hard, solid note: low, middle or high, as the attack is low, mid or high. Stepping to the side avoids most vertical attacks."},
             {"Kick", tones::Kick, kThreeHeights, 0.0f, settings::OpponentAttacks, "One thump, as of a drum: low, middle or high, as the kick is low, mid or high."},
             {"Unblockable Horizontal", tones::Unblockable + tones::Horizontal, kThreeHeights, 0.0f, settings::OpponentAttacks,
              "The sound of a horizontal attack as a chord: one that can't be guarded. It is heard instead of the single note. A move that can be held may begin with it."},
@@ -185,8 +186,8 @@ namespace sc3a::menu
              "than the other fighter, and down when nearer. Side by side, it doesn't bend. Here it is a mid horizontal attack, bent as far as it goes."},
             {"Health Monitor", tones::Health75, kFourShares, 0.0f, settings::OpponentHealth,
              "A fighter's health has fallen: one bell at 75 percent, two falling bells at 50, three at 25, and a fast alarm at 5."},
-            {"Crouching", tones::Crouch, kOne, 0.0f, settings::OpponentStance, "A very short falling sound, as a fighter crouches."},
-            {"Standing Up", tones::Stand, kOne, 0.0f, settings::OpponentStance, "A very short rising sound, as a fighter stands up from a crouch."},
+            {"Posture", tones::Crouch, kTwoChanges, 0.0f, settings::OpponentPosture,
+             "A very short falling sound as a fighter crouches, and a rising one as they stand up again. It tells nothing of the stances that some characters attack from."},
             {"Player 1 Ping", tones::Ping1, kThreeDepths, -0.5f, settings::Pings,
              "L3 in a match. The second note is higher than the first when player 1's fighter is further into the screen than the other, and lower "
              "when nearer. Here it comes from the left."},
@@ -227,7 +228,7 @@ namespace sc3a::menu
         int g_form = 0; // of the lesson come to, if it has several
 
         // Whether it is about the opponent's fighter.
-        bool second(Option o) { return o == settings::OpponentAttacks || o == settings::OpponentStance || o == settings::OpponentHealth; }
+        bool second(Option o) { return o == settings::OpponentAttacks || o == settings::OpponentPosture || o == settings::OpponentHealth; }
 
         // A switch that is on or off, not a description that is Automatic or Manual.
         bool onOff(Option option) { return option == settings::ButtonsInterrupt || option == settings::ButtonHelp || option >= settings::UiSounds; }
@@ -331,8 +332,8 @@ namespace sc3a::menu
             return {tones::TickStanding, {settings::on(settings::GrabView) ? 0.5f : -0.5f, 0.0f}, settings::value(o)}; // whose grab it is
         // The player's from the left and the opponent's from the right, as a match begins for player 1.
         const bool attack = o == settings::MyAttacks || o == settings::OpponentAttacks;
-        const bool stance = o == settings::MyStance || o == settings::OpponentStance;
-        const int tone = attack ? tones::Vertical + tones::Mid : stance ? tones::Crouch : o == settings::Pings ? tones::Ping1 : tones::Health75;
+        const bool posture = o == settings::MyPosture || o == settings::OpponentPosture;
+        const int tone = attack ? tones::Vertical + tones::Mid : posture ? tones::Crouch : o == settings::Pings ? tones::Ping1 : tones::Health75;
         return {tone, {second(o) ? 0.5f : -0.5f, 0.0f}, settings::value(o)};
     }
 

@@ -206,7 +206,7 @@ Tab) closes them, and so does any other button of the game (START, L2, R2, L3), 
   My Side. Player 1, as at first, or Player 2: which fighter is yours when two people play. The options below go by it.
   Against the computer your side is known by itself, and this doesn't count;
 
-  My Action Cues and My Stance Cues (0 at first), Opponent Action Cues, Opponent Stance Cues, My Health Monitor, Opponent
+  My Action Cues and My Posture Cues (0 at first), Opponent Action Cues, Opponent Posture Cues, My Health Monitor, Opponent
   Health Monitor and Player Pings (12 at first): how loud the sounds of a fight are, from 0 to 15 as the
   game's own volumes. 0 turns one off. Left and Right play it at its new volume;
 
@@ -222,7 +222,7 @@ Tab) closes them, and so does any other button of the game (START, L2, R2, L3), 
   reach of theirs;
 - Learn Sounds: each of the sounds of a fight, to get to know them. Up and Down play each as you come to it, in its middle form if
   it has several. Left and Right go round its forms (an attack low, mid or high; a fighter nearer or further into the screen;
-  health at 5, 25, 50 or 75 percent) and play each. Cross, Square, Circle and Triangle play the sound again without speech.
+  health at 5, 25, 50 or 75 percent; crouching or standing up) and play each. Cross, Square, Circle and Triangle play the sound again without speech.
   The context key explains it. Nothing is changed here;
 - Advanced: Automatically update game engine. On, Play SC3 Access.exe looks for a newer Soulcalibur III Recomp each time you start it,
   and asks before it updates. Off, it doesn't look. Automatically update Access: the same for a newer Soulcalibur III Access.
@@ -240,7 +240,7 @@ settings, plays each of them.
 Attacks (Opponent Action Cues; My Action Cues for your own, off at first):
 
 - the note is the height: high for a high attack, middle for a mid, low for a low;
-- the sound is the kind: one soft note for a horizontal attack, a note plucked four times quickly for a vertical one, one thump
+- the sound is the kind: one soft note for a horizontal attack, one hard, solid note for a vertical one, one thump
   as of a drum for a kick;
 - the same sound as a chord, three notes at once, is an attack that can't be guarded: horizontal, vertical or a kick, and high,
   mid or low, as the others. A move that can be held may begin so, then sound as what it becomes;
@@ -253,7 +253,7 @@ Missed attacks sound too. With Action Cue Timing on Startup, as it is at first, 
 two frames after it begins, before it can be clearly seen. On Active, you hear it as it can first hit, and an attack stopped before that
 makes no sound. Set the volume to 0 to play without.
 
-Stance (Opponent Stance Cues; My Stance Cues for your own, off at first): a very short falling sound when a fighter crouches, and
+Posture (Opponent Posture Cues; My Posture Cues for your own, off at first): a very short falling sound when a fighter crouches, and
 a rising one when they stand up from it. Attacks that duck make them too.
 
 Health (My Health Monitor, Opponent Health Monitor): one bell when a fighter's health falls to 75 percent, two at 50, three at
@@ -313,7 +313,7 @@ The folder SC3Access\Log has two new files each time you play. Their names end w
   pressed. It also has the version of the recomp, and when the game's window came to the front
 
 Send the two of the time the problem happened. None is ever deleted: delete old ones whenever you like. Both name the version of Soulcalibur III Access (you also hear it as the game starts:
-"Soulcalibur III Access 0.9.14"). Please send these files, and say the version, with a bug report. What each version changed is
+"Soulcalibur III Access 0.9.15"). Please send these files, and say the version, with a bug report. What each version changed is
 in [the changelog](CHANGELOG.md). Problems with the game itself (graphics, sound, crashes that also happen without
 Soulcalibur III Access) belong to Soulcalibur III Recomp's own GitHub page.
 

@@ -364,7 +364,11 @@ namespace sc3a::player
         {
             std::lock_guard<std::mutex> lock(g_mutex);
             if (!g_open || g_orders.size() >= 16)
+            {
+                if (g_thread.joinable()) // (none in the tests)
+                    log::line("our sounds: %s NOT PLAYED: %s", tones::name(tone), g_open ? "too many are waiting" : "the player is closed");
                 return;
+            }
             g_orders.push_back({tone, place, volume});
         }
         // Not left until the device next asks: it is mixed into what is not yet waiting.

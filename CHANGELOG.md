@@ -11,6 +11,18 @@ Unreleased; `tools/make_dist.sh` moves nothing by itself and refuses to build wh
 
 ## [Unreleased]
 
+## [0.9.15] - 2026-12-23
+
+### In short
+- A vertical attack is now one hard, solid note instead of four quick plucks, and its unblockable a clear chord.
+- My Stance Cues and Opponent Stance Cues, the sounds of crouching and standing up, are now My Posture Cues and Opponent Posture Cues. In Learn Sounds they are one row, Posture.
+
+### Changed
+- **The sound of a vertical attack is one hard, solid note.** It was plucked four times quickly, which blurred the chord of an unblockable vertical (`tones::make()`).
+- **My Posture Cues and Opponent Posture Cues** are the new names of My Stance Cues and Opponent Stance Cues, as some characters have stances of another kind. The volumes chosen are kept.
+- **Learn Sounds, Crouching and Standing Up are one row,** Posture, gone through with Left and Right.
+- For developers: the log says when a sound of ours was asked for and couldn't be played ("NOT PLAYED", `player::play()`).
+
 ## [0.9.14] - 2026-12-23
 
 ### In short

@@ -220,7 +220,7 @@ namespace sc3a::cues
 
         void stance(int side, Fighter &f)
         {
-            const int volume = settings::value(of(side, settings::MyStance, settings::OpponentStance));
+            const int volume = settings::value(of(side, settings::MyPosture, settings::OpponentPosture));
             if (volume == 0)
                 return;
             if (guest::u8(guest::fighter(side) + kCrouching) != 0)

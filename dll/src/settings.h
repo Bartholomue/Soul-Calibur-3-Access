@@ -29,8 +29,8 @@ namespace sc3a::settings
         MyAttacks, // the volumes of our sounds in a fight (cues.h): "My Action Cues"
         OpponentAttacks,
         AttackTiming,  // "Action Cue Timing": on: Active (as an attack can first hit), off: Startup (as it begins)
-        MyStance,       // "My Stance Cues": crouching and standing up
-        OpponentStance,
+        MyPosture,       // "My Posture Cues": crouching and standing up
+        OpponentPosture,
         MyHealth, // "My Health Monitor"
         OpponentHealth,
         Pings, // "Player Pings": L3 and R3
