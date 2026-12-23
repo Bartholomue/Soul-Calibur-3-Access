@@ -227,6 +227,8 @@ namespace sc3a::cues
         // The Grab Indicator: whether the one who could be grabbed is within the other's reach. Sounded as they come into it and as they leave it, whatever they
         // are doing, from where the one whose grab it is stands (the user, 2026-12-22).
         bool g_inReach = false;
+        bool g_grabberMoved = false; // the one whose grab it is was in a move of their own in the last frame
+        int g_beyond = 0; // frames on end beyond the reach
 
         void grabRange()
         {
@@ -235,14 +237,22 @@ namespace sc3a::cues
             const float apart = std::hypot(guest::f32(a + kAt) - guest::f32(b + kAt), guest::f32(a + kAt + 8) - guest::f32(b + kAt + 8));
             if (volume == 0 || !std::isfinite(apart) || guest::u32(a + kOut) != 0 || guest::u32(b + kOut) != 0)
             {
-                g_inReach = false;
+                g_inReach = false, g_beyond = 0;
                 return;
             }
-            // A body sways by some centimetres as it stands: one who does so at the end of the reach has not left it.
-            constexpr float kSway = 0.15f;
-            const float reach = grabReach(fight::style(1 - side), fight::style(side));
+            // Nobody grabs before their own move is over, and it may carry them in and back again: a missed grab lunges 0.4 and ends 0.1 further
+            // on (Kilik; the user, 2026-12-22). So it is judged as it ends, afresh.
+            const bool moving = guest::u16(guest::fighter(1 - side) + kMove) != kNoMove, over = g_grabberMoved && !moving;
+            g_grabberMoved = moving;
+            if (moving)
+                return;
+            // A body sways by up to 0.1 as it stands, once a second: one who does so at the end of the reach has not left it. Who stays beyond it for longer has.
+            constexpr float kSway = 0.1f;
+            constexpr int kOneSway = 75; // frames
+            const float reach = grabReach(fight::style(1 - side), fight::style(side)) + 0.005f; // the table has whole centimetres
             const bool was = g_inReach;
-            g_inReach = apart <= (was ? reach + kSway : reach);
+            g_beyond = apart <= reach ? 0 : g_beyond + 1;
+            g_inReach = apart <= (was && !over && g_beyond < kOneSway ? reach + kSway : reach);
             if (g_inReach == was)
                 return;
             const uint32_t at = guest::fighter(side);
@@ -406,7 +416,7 @@ namespace sc3a::cues
         surroundings(fighting && guest::u32(phase + guest::kPause) == 0);
         if (!fighting)
         {
-            g_fighter[0] = g_fighter[1] = {}, g_inReach = false;
+            g_fighter[0] = g_fighter[1] = {}, g_inReach = g_grabberMoved = false, g_beyond = 0;
             return;
         }
         if (guest::u32(phase + guest::kPause) != 0)

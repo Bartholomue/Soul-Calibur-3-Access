@@ -71,13 +71,15 @@ namespace sc3a::buttons
             return {};
         Help out;
         std::string names;
+        bool together = false; // "$Q9/+$Q7/+$Q12/ Move Model": held together
         for (size_t k = 0; k < line.icons.size(); ++k)
         {
-            names += (names.empty() ? "" : " or ") + nameOf(line.icons[k]);
+            names += (names.empty() ? "" : together ? " + " : " or ") + nameOf(line.icons[k]);
             std::string words = plain(line.parts[k + 1]);
             if (words.compare(0, 1, ":") == 0) // ("Triangle or Square : Cancel")
                 words = plain(words.substr(1));
-            if (words.empty())
+            together = words == "+" && k + 1 < line.icons.size();
+            if (words.empty() || together)
                 continue;
             if (std::islower(static_cast<unsigned char>(words[0])) || words.find('%') != std::string::npos || std::ispunct(static_cast<unsigned char>(words[0])))
                 return {};
@@ -86,6 +88,7 @@ namespace sc3a::buttons
             for (const char *button : {" SELECT BUTTON: ", " START BUTTON: "})
                 if (const size_t at = words.find(button); at != std::string::npos)
                     next = written(words.substr(at + 1)), words.erase(at);
+            names[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(names[0]))); // ("right stick")
             out.phrases.push_back(names + ": " + words);
             if (!next.empty())
                 out.phrases.push_back(next);
