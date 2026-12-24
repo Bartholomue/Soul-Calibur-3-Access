@@ -89,6 +89,7 @@ namespace sc3a::screen
         constexpr uint32_t kGalleryScene = 31; // the Museum's Art Gallery
         constexpr uint32_t kMenuScene = 7;  // Mode Select and the menus under it
         constexpr uint32_t kCreditsScene = 46;
+        constexpr uint32_t kCardScene = 35, kNamcoScene = 49; // as the game starts: the memory card's check, and "Produced by NAMCO" some 7 seconds later
         constexpr uint32_t kSelectScene = 11; // the character, weapon and stage selects
         const char *const kBanner = "SELECT CHARACTER"; // fades in and out over the character select when it opens
         const char *const kWeaponBanner = "SELECT WEAPON"; // the same over the weapon select
@@ -2855,7 +2856,7 @@ namespace sc3a::screen
         {
             if (keys::menuOpen())
                 return;
-            speech::say(text, interrupt && !(g_soft && g_tick - g_closed < 90) && !urgent(), why);
+            speech::say(text, interrupt && !(g_soft && g_tick - g_closed < 90) && !urgent() && g_scene != kNamcoScene, why); // (behind our keys)
             g_spoke = g_tick;
         }
 
@@ -4509,7 +4510,12 @@ namespace sc3a::screen
             if (e.a[1] != g_scene)
             {
                 log::line("scene %s -> %s (frame %u)", g_scene == ~0u ? "none" : std::to_string(g_scene).c_str(), where::scene(e.a[1]).c_str(), g_frame);
+                const bool checked = g_scene == kCardScene;
                 g_scene = e.a[1];
+                static bool told = false; // our keys, once
+                if (checked && !told && settings::on(settings::ButtonHelp))
+                    speak(menu::keysInWords(), false, "keys");
+                told = told || checked;
             }
             frameEnd();
             break;

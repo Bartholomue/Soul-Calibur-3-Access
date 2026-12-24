@@ -11,6 +11,8 @@
 // its progress bar and Cancel; the progress is said through Prism as well.
 //
 //   Play SC3 Access.exe [--recomp <folder>] [--no-update] [--build-only] [--rebuild]
+#include "changes.h"
+#include "disc.h"
 #include "log.h"
 #include "overlay.h"
 #include "replace.h"
@@ -133,6 +135,26 @@ namespace
         if (!r.found)
             error = "the latest release has no Windows zip";
         return r;
+    }
+
+    // What the versions after this one, up to that release, change: from its changelog. Empty when it can't be had.
+    std::string changesIn(const Release &r)
+    {
+        std::string changelog, error;
+        if (!httpGet(std::string("https://raw.githubusercontent.com/") + kAccessRepo + "/v" + r.version + "/CHANGELOG.md", changelog, error))
+            slog::line("the changelog: %s", error.c_str());
+        return changesBetween(changelog, kAccessVersion, r.version);
+    }
+
+    // Once, for a disc that Access isn't made for: OK turns it off, in settings.ini. (A game started without us is told by the DLL.)
+    void warnOfRegion(bool supported)
+    {
+        if (supported || stopped() || !sc3a::settings::on(sc3a::settings::RegionWarning))
+            return;
+        message("Soulcalibur III Access is designed for the USA disc, and yours is another one. The menus speak, but fights have no added sounds, "
+                "and less is read.\n\nThis warning is shown only once.");
+        if (!stopped())
+            sc3a::settings::set(sc3a::settings::RegionWarning, 0);
     }
 
     // Downloads the release's zip and checks it against its .sha256; the zip's path, or empty.
@@ -307,9 +329,9 @@ namespace
     }
 
     // The disc: the one chosen before, one found in the usual folders, or one the player picks.
-    std::string findDisc(const Paths &p, std::map<std::string, std::string> &ini)
+    // what: what sc3_build.py calls it, "USA disc (SLUS-21216)".
+    std::string findDisc(const Paths &p, std::map<std::string, std::string> &ini, std::string &what)
     {
-        std::string what;
         if (!ini["disc"].empty() && isFile(ini["disc"]) && checkDisc(p, ini["disc"], what))
             return ini["disc"];
         std::vector<std::string> folders = {p.root, p.recomp};
@@ -504,10 +526,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
             slog::line("latest Access: %s %s", own.found ? own.version.c_str() : "-", why.c_str());
             if (own.found && compareVersions(own.version, kAccessVersion) > 0)
             {
-                const Answer a = ask("Soulcalibur III Access " + own.version + " is out (you have " + kAccessVersion +
-                                     ").\n\nUpdate now? Yes updates, and your settings are kept. No keeps your version, and stops looking for updates: to turn "
-                                     "that on again, see Advanced in the settings of Soulcalibur III Access. Cancel asks again next time.",
-                                     true);
+                const std::string question = "Soulcalibur III Access " + own.version + " is out (you have " + kAccessVersion +
+                                             ").\n\nUpdate now? Yes updates, and your settings are kept. No keeps your version, and stops looking for updates: to turn "
+                                             "that on again, see Advanced in the settings of Soulcalibur III Access. Cancel asks again next time.";
+                const std::string changes = changesIn(own);
+                const Answer a = changes.empty() ? ask(question, true) : askWithText(question, "&Changes:", changes);
                 if (stopped()) // (the answer isn't the player's then)
                     return finish(1);
                 if (a == Answer::No)
@@ -610,14 +633,16 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         // 3. The disc and the build. A game that is up to date is started as it is; sc3_build.py would skip its steps too,
         // but not in a folder that was renamed. --rebuild and --build-only always run it.
         const bool built = isFile(p.gameExe) && isFile(p.iso);
-        std::string disc;
+        std::string disc, what;
         if (!built)
         {
             window::status("Looking for your disc image.");
-            disc = findDisc(p, ini);
+            disc = findDisc(p, ini, what);
             if (disc.empty())
                 return finish(1);
             ini["disc"] = disc;
+            if (!buildOnly)
+                warnOfRegion(supportedDisc(what)); // before the 20 minutes of the build
         }
         if (built && !changed && !rebuild && !buildOnly && gameUpToDate(p.source, p.game, p.build))
             slog::line("the game is up to date: not built");
@@ -646,6 +671,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
             return finish(1);
         if (buildOnly)
             return finish(0);
+        warnOfRegion(supportedGame(readFile(join(p.game, "sc3_build.json"))));
+        if (stopped())
+            return finish(1);
 
         // 4. Play.
         window::starting();

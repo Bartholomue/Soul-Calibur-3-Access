@@ -6,7 +6,7 @@ screen reader is running. With a braille display, what is said is shown on it to
 the display after a few seconds: to keep them, set "Show messages" to "Show indefinitely" in NVDA's Braille settings.
 
 It is for the USA disc. With another (European, Korean, or a modified one) the menus speak, but fights have none of the sounds
-below, and less is read; you are told so as the game starts. It reads:
+below, and less is read; Play SC3 Access.exe warns you of it once. It reads:
 
 - the menus, Options and all its settings, memory card messages, the pause menu;
 - choosing a character, a weapon and a stage, with a description of each;
@@ -42,7 +42,8 @@ GitHub page into a SoulCaliburIII_Recomp folder beside Play SC3 Access.exe, afte
 
 Start "Play SC3 Access.exe". Every start it:
 
-1. checks GitHub for a newer Soulcalibur III Access, and asks before updating: Yes puts it in the place of this one, keeps your
+1. checks GitHub for a newer Soulcalibur III Access, and asks before updating. Shift+Tab goes from Yes to a text with what has
+   changed since your version. Yes puts it in the place of this one, keeps your
    settings, and starts it. Then the same for a newer Soulcalibur III Recomp. Soulcalibur III Access needs version 0.9.0 or
    newer. Yes updates, No keeps the version you have and stops looking for updates, and Cancel or Escape asks again next time.
    To turn the looking on or off, see Advanced in the settings (below);
@@ -191,7 +192,8 @@ Tab) closes them, and so does any other button of the game (START, L2, R2, L3), 
   a button;
 
   Button Help. On, as at first, the buttons that a screen shows are read once, after the rest ("L1 or R1: Change Costume").
-  Those that only move, confirm or go back are left out. Off, none are read;
+  Those that only move, confirm or go back are left out. The keys of this program are also said once, after the memory card
+  check as the game starts. Off, none of these are read;
 
   Health Report. Verbose says the fighter's name with their health ("TAKI, 200."), Brief the number alone ("200");
 
@@ -313,7 +315,7 @@ The folder SC3Access\Log has two new files each time you play. Their names end w
   pressed. It also has the version of the recomp, and when the game's window came to the front
 
 Send the two of the time the problem happened. None is ever deleted: delete old ones whenever you like. Both name the version of Soulcalibur III Access (you also hear it as the game starts:
-"Soulcalibur III Access 0.9.15"). Please send these files, and say the version, with a bug report. What each version changed is
+"Soulcalibur III Access 0.9.16"). Please send these files, and say the version, with a bug report. What each version changed is
 in [the changelog](CHANGELOG.md). Problems with the game itself (graphics, sound, crashes that also happen without
 Soulcalibur III Access) belong to Soulcalibur III Recomp's own GitHub page.
 

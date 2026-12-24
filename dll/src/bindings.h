@@ -19,6 +19,12 @@ namespace sc3a::bindings
     // "" when nothing is.
     std::string words(uint32_t button);
 
+    // The controller's alone ("SELECT"), or the keyboard's when the controller has none.
+    std::string control(uint32_t button);
+
+    // Whether SELECT and R3 held together open the engine's settings window (hold_settings; on unless the player turned it off).
+    bool holdOpensSettings();
+
     // One binding of input.ini ("key:LEFT_SHIFT", "pad:LEFT_THUMB") in words, "" when not understood.
     std::string spoken(const std::string &binding);
 }

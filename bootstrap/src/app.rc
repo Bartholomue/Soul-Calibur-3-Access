@@ -1,2 +1,18 @@
+#include <windows.h>
+#include "dialog.h"
+
 // The manifest: Windows' own current controls (the progress bar), and sharp text on a scaled screen.
 1 24 "app.manifest"
+
+// A question with a text to read through (win.cpp, askWithText()). The question has the number a message box gives its own: tests find it by that.
+kTextDialog DIALOGEX 0, 0, 330, 214
+STYLE DS_MODALFRAME | DS_CENTER | DS_SETFOREGROUND | WS_POPUP | WS_CAPTION | WS_SYSMENU
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT "", kQuestion, 10, 10, 310, 66, SS_NOPREFIX
+    LTEXT "", kLabel, 10, 80, 310, 10
+    EDITTEXT kReadText, 10, 92, 310, 90, ES_MULTILINE | ES_READONLY | WS_VSCROLL
+    DEFPUSHBUTTON "&Yes", IDYES, 154, 192, 52, 14
+    PUSHBUTTON "&No", IDNO, 211, 192, 52, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 268, 192, 52, 14
+END

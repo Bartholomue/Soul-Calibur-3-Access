@@ -52,6 +52,8 @@ namespace boot
     enum class Answer { Yes, No, Cancel };
     void message(const std::string &text, bool error = false);
     Answer ask(const std::string &text, bool withCancel = false);
+    // Yes, No or Cancel, with a text to read through under the question: a read-only field of several lines, named by its label.
+    Answer askWithText(const std::string &question, const std::string &label, const std::string &text);
     // The common Open dialog for a disc image; empty when cancelled.
     std::string pickDisc(const std::string &startFolder);
     std::vector<std::string> knownFolders(); // Downloads, Desktop, Documents
