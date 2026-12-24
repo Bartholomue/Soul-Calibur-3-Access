@@ -41,6 +41,7 @@ namespace sc3a::settings
         GrabView,   // "Grab View": whose grab's reach is ticked for: on: the opponent's, off: the player's
         UpdateEngine, // the bootstrapper asks GitHub for a newer recomp at each start
         UpdateAccess, // and for a newer version of this
+        RegionWarning, // still to be warned that the disc isn't the USA one: off once the bootstrapper has. Not in the menu
         Options
     };
     constexpr int kQuickTimeMost = 8, kQuickTimeDefault = 0;
@@ -49,7 +50,7 @@ namespace sc3a::settings
     // Reads the file in this folder (its last slash included); what is missing or not understood is the default.
     void load(const std::string &folder);
 
-    // Descriptions on Automatic, the interrupting, Button Help, the health with its name, the sounds or the updates on.
+    // Descriptions on Automatic, the interrupting, Button Help, the health with its name, the sounds, the updates or the disc's warning on.
     // By default all but the descriptions, the interrupting, Action Cue Timing, My Side, Edge Tracking and Grab View are. A number is on when it isn't 0.
     bool on(Option option);
     // The option's value: 0 or 1 for a switch.

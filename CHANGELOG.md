@@ -11,6 +11,25 @@ Unreleased; `tools/make_dist.sh` moves nothing by itself and refuses to build wh
 
 ## [Unreleased]
 
+## [0.9.16] - 2026-12-23
+
+### In short
+- When a newer Soulcalibur III Access is out, the question whether to update has a text field with what has changed since your version.
+- The keys are now said once the memory card has been checked, the engine's settings and L3 and R3 among them. With Button Help off they are not said.
+- With another disc than the USA one, a warning is shown once, before the game is built or started.
+
+### Added
+- **The question about a newer Access shows its changes** in a read-only field of several lines, "Changes", one Shift+Tab from Yes: the short list of every version after the player's. It is read from the changelog on GitHub before anything is downloaded; when it can't be had, the question is as before (`changesBetween()`, `askWithText()`).
+- **A warning for another disc than the USA one,** shown by Play SC3 Access.exe until OK is pressed once. `region_warning` in `settings.ini`, under `[advanced]`, is `off` from then on; `on` shows it again. The discs supported are a list in `bootstrap/src/disc.cpp`.
+
+### Changed
+- **The keys are said after the memory card check** instead of as the game starts, by the controller's names: "Engine Settings: Press F2, PS, or hold SELECT + R3. Settings: Hold SELECT. Unit Info: L3 and R3. Context Key: Press R3." Not with Button Help off. "Produced by NAMCO" waits behind them (`speak()`).
+- "This is not the USA disc" is said as the game starts only until the warning has been shown: when the game was started without Play SC3 Access.exe.
+
+### Fixed
+- For developers: the notes of our releases on GitHub had nothing of what the version changed, only how to install it (`notes()` in `github.py`). Those of 0.9.8 to 0.9.15 were filled in on 2026-12-23.
+- For developers: `READING.md` put right where it no longer matched the code; `check_docs.py` allows for `REVIEW.md` being away, as each code review writes it anew.
+
 ## [0.9.15] - 2026-12-23
 
 ### In short

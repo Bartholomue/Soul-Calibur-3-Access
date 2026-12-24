@@ -360,10 +360,22 @@ namespace sc3a::menu
     std::string keysInWords()
     {
         bindings::refresh();
-        const std::string select = bindings::words(keys::kSettingsButton);
-        return "Settings: " + (select.empty() ? std::string("not assigned") : "hold " + select) + ". Context key: " +
-               keyWords(keys::kContextButton) + ".";
+        const auto name = [](const char *before, uint32_t button) {
+            const std::string control = bindings::control(button);
+            return control.empty() ? std::string("not assigned") : before + control;
+        };
+        const std::string window = bindings::control(bindings::kSettingsWindow);
+        const bool hold = bindings::holdOpensSettings();
+        std::string engine = "Press F2";
+        if (!window.empty())
+            engine += (hold ? ", " : " or ") + window;
+        if (hold)
+            engine += std::string(window.empty() ? "" : ",") + " or hold SELECT + R3";
+        const std::string mine = bindings::control(keys::kHealthButtons[0]), theirs = bindings::control(keys::kHealthButtons[1]);
+        return "Engine Settings: " + engine + ". Settings: " + name("Hold ", keys::kSettingsButton) + ". Unit Info: " +
+               (mine.empty() || theirs.empty() ? name("", keys::kHealthButtons[mine.empty() ? 1 : 0]) : mine + " and " + theirs) +
+               ". Context Key: " + name("Press ", keys::kContextButton) + ".";
     }
 
-    std::string discInWords() { return guest::usaDisc() ? "" : " This is not the USA disc: fights have no added sounds, and less is read."; }
+    std::string discInWords() { return guest::usaDisc() || !settings::on(settings::RegionWarning) ? "" : "This is not the USA disc: fights have no added sounds, and less is read."; }
 }

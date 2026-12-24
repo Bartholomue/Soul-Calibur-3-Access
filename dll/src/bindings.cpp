@@ -3,6 +3,7 @@
 
 #include "host.h"
 
+#include <array>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -37,7 +38,7 @@ namespace sc3a::bindings
         };
         std::recursive_mutex g_mutex; // (words() calls refresh(), which calls words())
         std::string g_bound[std::size(kActions)];
-        bool g_read = false, g_there = false;
+        bool g_read = false, g_there = false, g_hold = true;
         std::filesystem::file_time_type g_time;
 
         struct Name
@@ -143,9 +144,10 @@ namespace sc3a::bindings
         g_read = true, g_there = there, g_time = time;
         for (size_t i = 0; i < std::size(kActions); ++i)
             g_bound[i] = kActions[i].defaults;
+        g_hold = true;
         std::ifstream in(path);
         std::string line;
-        bool mine = false; // in [player1]
+        bool mine = false, window = false; // in [player1], in [window]
         bool replaced[std::size(kActions)] = {};
         while (there && std::getline(in, line))
         {
@@ -155,12 +157,17 @@ namespace sc3a::bindings
             if (line[0] == '[')
             {
                 mine = line.compare(0, 9, "[player1]") == 0;
+                window = line.compare(0, 8, "[window]") == 0;
                 continue;
             }
             const size_t equal = line.find('=');
-            if (!mine || equal == std::string::npos)
+            if ((!mine && !window) || equal == std::string::npos)
                 continue;
             const std::string name = trim(line.substr(0, equal)), value = trim(line.substr(equal + 1));
+            if (window && name == "hold_settings")
+                g_hold = value == "true" || value == "1";
+            if (!mine)
+                continue;
             for (size_t i = 0; i < std::size(kActions); ++i)
                 if (name == kActions[i].name)
                 {
@@ -174,12 +181,13 @@ namespace sc3a::bindings
         log::line("bindings (%s): %s", there ? "input.ini" : "the engine's defaults", all.c_str());
     }
 
-    std::string words(uint32_t button)
+    // What is assigned to a button: the keyboard's and mouse's, the controller's.
+    static std::array<std::string, 2> bothSides(uint32_t button)
     {
         std::lock_guard<std::recursive_mutex> lock(g_mutex);
         if (!g_read)
             refresh();
-        std::string sides[2]; // keyboard and mouse, controller
+        std::array<std::string, 2> sides;
         for (size_t i = 0; i < std::size(kActions); ++i)
         {
             if (kActions[i].button != button)
@@ -195,6 +203,26 @@ namespace sc3a::bindings
                     side += (side.empty() ? "" : " or ") + said;
             }
         }
+        return sides;
+    }
+
+    std::string words(uint32_t button)
+    {
+        const std::array<std::string, 2> sides = bothSides(button);
         return sides[0] + (sides[0].empty() || sides[1].empty() ? "" : ", ") + sides[1];
+    }
+
+    std::string control(uint32_t button)
+    {
+        const std::array<std::string, 2> sides = bothSides(button);
+        return sides[1].empty() ? sides[0] : sides[1];
+    }
+
+    bool holdOpensSettings()
+    {
+        std::lock_guard<std::recursive_mutex> lock(g_mutex);
+        if (!g_read)
+            refresh();
+        return g_hold;
     }
 }

@@ -59,6 +59,7 @@ namespace sc3a::settings
             {"sound_effects", "grab_view", "me", "opponent", 0, 1, 0, nullptr, nullptr, "player", "opponent"},
             {"advanced", "automatically_update_game_engine", "off", "on", 0, 1, 1},
             {"advanced", "automatically_update_access", "off", "on", 0, 1, 1},
+            {"advanced", "region_warning", "off", "on", 0, 1, 1, nullptr, nullptr, "false", "true"},
         };
 
         std::wstring g_path;

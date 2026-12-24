@@ -1,4 +1,5 @@
 #include "win.h"
+#include "dialog.h"
 #include "log.h"
 #include "window.h"
 
@@ -8,6 +9,7 @@
 #endif
 #include <windows.h>
 #include <bcrypt.h>
+#include <commctrl.h>
 #include <commdlg.h>
 #include <knownfolders.h>
 #include <shlobj.h>
@@ -540,6 +542,65 @@ namespace boot
             r = MessageBoxW(owner, wide(text).c_str(), window::caption().c_str(),
                             (withCancel ? MB_YESNOCANCEL : MB_YESNO) | MB_ICONQUESTION | MB_SETFOREGROUND);
         });
+        const Answer answer = r == IDYES ? Answer::Yes : r == IDNO ? Answer::No : Answer::Cancel;
+        note("answer", answer == Answer::Yes ? "Yes" : answer == Answer::No ? "No" : "Cancel");
+        return answer;
+    }
+
+    namespace
+    {
+        struct Texts
+        {
+            std::wstring question, label, text;
+        };
+
+        // Tab into the text selects nothing, so a screen reader reads a line and not "selected".
+        LRESULT CALLBACK readProc(HWND window, UINT message, WPARAM w, LPARAM l, UINT_PTR, DWORD_PTR)
+        {
+            const LRESULT r = DefSubclassProc(window, message, w, l);
+            return message == WM_GETDLGCODE ? r & ~static_cast<LRESULT>(DLGC_HASSETSEL) : r;
+        }
+
+        INT_PTR CALLBACK textDialog(HWND window, UINT message, WPARAM w, LPARAM l)
+        {
+            if (message == WM_INITDIALOG)
+            {
+                const Texts &t = *reinterpret_cast<const Texts *>(l);
+                SetWindowTextW(window, window::caption().c_str());
+                SetDlgItemTextW(window, kQuestion, t.question.c_str());
+                SetDlgItemTextW(window, kLabel, t.label.c_str());
+                SetDlgItemTextW(window, kReadText, t.text.c_str());
+                SetWindowSubclass(GetDlgItem(window, kReadText), readProc, 1, 0);
+                SetForegroundWindow(window);
+                SetFocus(GetDlgItem(window, IDYES)); // as in a message box: the question is read, and Shift+Tab goes to the text
+                return FALSE;
+            }
+            if (message != WM_COMMAND || (LOWORD(w) != IDYES && LOWORD(w) != IDNO && LOWORD(w) != IDCANCEL))
+                return FALSE;
+            EndDialog(window, LOWORD(w));
+            return TRUE;
+        }
+    }
+
+    Answer askWithText(const std::string &question, const std::string &label, const std::string &text)
+    {
+        if (stopped())
+            return Answer::No;
+        std::string lines;
+        for (const char c : text)
+            lines += c == '\n' ? std::string("\r\n") : std::string(1, c);
+        const Texts texts{wide(question), wide(label), wide(lines)};
+        INT_PTR r = -1;
+        window::dialog([&](HWND owner) {
+            r = DialogBoxParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(kTextDialog), owner, textDialog, reinterpret_cast<LPARAM>(&texts));
+        });
+        if (r <= 0) // it could not be shown: the question matters more than the text
+        {
+            sc3a::log::line("no dialog with a text (error %lu)", GetLastError());
+            return ask(question, true);
+        }
+        note("asked", question);
+        note("with the text", text);
         const Answer answer = r == IDYES ? Answer::Yes : r == IDNO ? Answer::No : Answer::Cancel;
         note("answer", answer == Answer::Yes ? "Yes" : answer == Answer::No ? "No" : "Cancel");
         return answer;

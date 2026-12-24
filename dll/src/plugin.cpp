@@ -128,11 +128,12 @@ namespace
         sc3a::speech::start(folder);
         sc3a::settings::load(folder);
         sc3a::player::start();
-        // Play SC3 Access.exe has just said the version: then only the keys.
+        // Play SC3 Access.exe has just said the version, and warned of another disc. The keys come after the memory card check (screen.cpp).
         const bool launched = std::getenv("SC3_ACCESS_LAUNCHED") != nullptr;
-        sc3a::speech::sayOnceInFront((launched ? std::string() : std::string("Soulcalibur III Access ") + kVersion + " loaded. ") +
-                                         sc3a::menu::keysInWords() + sc3a::menu::discInWords(),
-                                     "start");
+        std::string words = launched ? std::string() : std::string("Soulcalibur III Access ") + kVersion + " loaded.";
+        if (const std::string disc = sc3a::menu::discInWords(); !disc.empty())
+            words += (words.empty() ? "" : " ") + disc;
+        sc3a::speech::sayOnceInFront(words, "start");
         _crt_atexit(&detach);
         g_attached = true;
     }

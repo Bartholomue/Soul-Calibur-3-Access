@@ -25,8 +25,8 @@ namespace sc3a::menu
     };
     Sample sample();
 
-    // "Settings: hold Tab, SELECT. Context key: G, R3.", for the message when the game starts.
+    // "Engine Settings: Press F2, PS, or hold SELECT + R3. Settings: Hold SELECT. Unit Info: L3 and R3. Context Key: Press R3.", said after the memory card check: the controller's names, as the player has them.
     std::string keysInWords();
-    // What a disc other than the USA one lacks, said after the keys: without it the silence of fights passes for a fault. Empty on the USA disc.
+    // What a disc other than the USA one lacks, said as the game starts: without it the silence of fights passes for a fault. Empty on the USA disc, and once Play SC3 Access.exe has warned of it (RegionWarning).
     std::string discInWords();
 }
