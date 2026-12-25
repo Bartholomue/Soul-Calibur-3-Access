@@ -88,8 +88,7 @@ namespace sc3a::select
     Player equipped()
     {
         Player p;
-        uint32_t t = guest::usaDisc() ? u32(guest::kRootTask) : 0;
-        for (int n = 0; n < guest::kMaxTasks && guest::isPointer(t); ++n, t = u32(t))
+        for (const uint32_t t : guest::tasks())
             if (u32(t + 0x4C) == kWeaponTask)
             {
                 p.weapon = static_cast<int>(u32(t + 0x7C));
@@ -106,8 +105,7 @@ namespace sc3a::select
         if (scene != kScene || !guest::usaDisc())
             return s;
         bool empty[30] = {}, random[30] = {}, creation[30] = {}; // each panel is two sprites, with the same picture
-        uint32_t t = u32(guest::kRootTask);
-        for (int n = 0; n < guest::kMaxTasks && guest::isPointer(t); ++n, t = u32(t))
+        for (const uint32_t t : guest::tasks())
         {
             const uint32_t kind = u32(t + 0x4C);
             if (kind == kSelectTask)

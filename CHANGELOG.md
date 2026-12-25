@@ -11,6 +11,29 @@ Unreleased; `tools/make_dist.sh` moves nothing by itself and refuses to build wh
 
 ## [Unreleased]
 
+## [0.9.17] - 2026-12-25
+
+### In short
+- With the Arcade Edition, the warning about the disc comes before the game is built, not after.
+- The list of changes in the update question is left out when it couldn't be downloaded whole.
+- If our settings menu is open when the memory card check ends, the keys are said once it is closed.
+- The settings window's key is no longer named twice when it is bound to F2.
+- Chronicles of the Sword: when a chronicle is lost, its result is no longer begun twice.
+- Soul Arena's Blast Chase: the bomb ticks (a single dry click, without a note) from the side of the fighter who has it, faster and brighter as its fuse burns down, and four quick notes run across as it changes hands.
+
+### Added
+- **Bomb Cues,** on the Sound Effects page (0 to 15, 12 at first), for Blast Chase, Mission 04 of Soul Arena; both sounds are on Learn Sounds, as Bomb Fuse and Bomb Handoff. The health bells are silent in that mission, as the fuse is the health.
+
+### Fixed
+- **The Arcade Edition's disc warning came only after the 20-minute first build:** it has the USA disc's serial. `supportedDisc()` now also goes by "fan mod" in the recomp's words for the disc.
+- **A changelog download that broke off was shown as all of the changes.** `changesIn()` returns nothing when the download fails.
+- **The keys were never said when our menu was open as the memory card check ended.** They now follow "Settings closed" (`tellKeys()`).
+- **"Press F2, F2, or hold SELECT + R3"** with `settings_window = key:F2` in `input.ini` (`keysInWords()`).
+- **An update of the recomp would have failed if its release came without a `.sha256` file,** though GitHub's own checksum was accepted for it: the recomp's updater reads that file. It is now written from GitHub's (`update()`). No release has been without one so far.
+- **Chronicles of the Sword, a chronicle lost:** its result began with "1733010 Gold. Won every battle..." and was cut off by the page read properly: the heading is drawn 5 frames after the rest, and is now waited for (`arrange()`).
+- For developers: `tools/chronicle_state.sh` starts any chronicle from the full save; `tests/save_chronicles` is a card further on in it.
+- For developers: an audit of the whole project (`AUDIT-2026-12-24.md`). The walk through the game's tasks is written once (`guest::tasks()`, before in 16 places), as are the launcher's text fields (`window::readByLine()`) and its answers in the log. `run_windowed.sh` no longer takes `--behind`, which had become the default. The pad scripts of `tests/explore/` were all replayed on recomp 0.9.0, and `TESTING.md` says what they do now.
+
 ## [0.9.16] - 2026-12-23
 
 ### In short

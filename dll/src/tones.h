@@ -33,6 +33,8 @@ namespace sc3a::tones
         OutCrouching,
         OutStanding,
         OutInAir,
+        Fuse,           // Blast Chase's bomb: one tick of its fuse, as of a clock: a single click of noise, without a note. How bright it is, in four steps (Fuse to Fuse + 3), says how much of it is burnt
+        Handoff = Fuse + 4, // the bomb changes hands: four quick strokes of metal, rising, from the one fighter to the other
         RingEdge,       // goes on: wind
         Wall,           // goes on: a low, throbbing bass, and notes over it
         Tones
@@ -59,6 +61,7 @@ namespace sc3a::tones
     struct Place
     {
         float side = 0.0f, depth = 0.0f;
+        float moves = 0.0f; // how far to the right it goes while it sounds (below 0: to the left)
     };
 
     // One that goes on for as long as it is wanted, made as it is played: RingEdge or Wall. Its whole pitch is higher further into the
@@ -119,13 +122,16 @@ namespace sc3a::tones
 
     // One sound as it comes from its place. The side is how loud and how late each ear hears it. The depth is heard in the pitch, never in the
     // volume, which the game's own noise would drown: higher is further into the screen. A ping's second note tells it against the first;
-    // an attack bends as it ends, by much less than the octave between two heights. Health, a wind-up and a stance have no depth.
+    // an attack bends as it ends, by much less than the octave between two heights. Health, a wind-up, a stance and the bomb have no depth.
     struct Voice
     {
         std::vector<float> samples;
         size_t at = 0;
         float gain[2] = {1.0f, 1.0f}; // left, right
         size_t delay[2] = {0, 0};
+        // One that moves (Place): its side as it begins, and how far it goes. gain is its volume alone then, and what each ear hears is worked out as it plays.
+        double side = 0.0, moves = 0.0;
+        int hz = 0;
         bool sample = false; // a piece of one that goes on, for our menu: the next sound ends it
         std::optional<Loop> going; // what makes that piece, as it is played: all at once would hold the player up
         size_t whole = 0;          // and how long it will be

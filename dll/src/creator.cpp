@@ -142,8 +142,7 @@ namespace sc3a::creator
         Tasks find()
         {
             Tasks t;
-            uint32_t a = u32(guest::kRootTask);
-            for (int n = 0; n < guest::kMaxTasks && guest::isPointer(a); ++n, a = u32(a))
+            for (const uint32_t a : guest::tasks())
             {
                 const uint32_t kind = u32(a + 0x4C);
                 switch (kind)

@@ -115,8 +115,7 @@ namespace sc3a::rows
             if (selected < 2)
                 add({{"New Game", "Load"}, static_cast<int>(selected), List::Menu, 320.0f, 291.0f + 30.0f * static_cast<float>(selected)});
         }
-        uint32_t t = u32(guest::kRootTask);
-        for (int n = 0; n < guest::kMaxTasks && guest::isPointer(t); ++n, t = u32(t))
+        for (const uint32_t t : guest::tasks())
         {
             const uint32_t kind = u32(t + 0x4C);
             add(kind == kList || kind == kUnitMenu || kind == kQuestion ? box(t) : kind == kUnits ? units(t) : menu(t));

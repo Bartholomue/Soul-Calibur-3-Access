@@ -167,7 +167,6 @@ namespace sc3a::screen
             return "button";
         }
 
-        std::string padName(int n) { return iconName(n); }
 
         // The address of the line a text call draws through "%i" (a message line: "#X#Y%i" with x and y as doubles,
         // then the line's address), or 0 when the codes before it are not ones whose arguments are known.
@@ -366,7 +365,7 @@ namespace sc3a::screen
         void endText()
         {
             // A line of buttons ("$Q8$Q6Turn data OFF $Q19$Q21Back") is none of the screen's text: tellButtons().
-            if (buttons::Help help = buttons::read({g_parts, g_icons}, &padName); g_inText && g_textHasPiece && help.help)
+            if (buttons::Help help = buttons::read({g_parts, g_icons}, &iconName); g_inText && g_textHasPiece && help.help)
                 g_textItem.hint = true, g_textItem.help = std::move(help.phrases);
             if (g_inText && g_textHasPiece && !g_icons.empty())
                 addIcons(iconsAfter());
@@ -462,7 +461,7 @@ namespace sc3a::screen
             // (World Competition's have no cell for the icon: "$Q18$Q20/Match Start".)
             if (const std::string line = hintLine(e); it.hint || line.compare(0, 2, "$Q") == 0)
             {
-                it.help = buttons::read(buttons::split(line), &padName).phrases;
+                it.help = buttons::read(buttons::split(line), &iconName).phrases;
                 it.hint = it.hint || !it.help.empty();
             }
             draw(it);
@@ -1288,7 +1287,6 @@ namespace sc3a::screen
                 texts.erase(texts.begin() + static_cast<std::ptrdiff_t>(gone[k]));
         }
 
-        // Only digits: a counter (the Tutorial's lesson timer).
         // Whether the words are a finished sentence, or end with one in quotes: a line of a story, never a heading, and no full stop is wanted after it.
         bool ended(const std::string &t, const char *signs = ".!?")
         {
@@ -1296,6 +1294,7 @@ namespace sc3a::screen
             return last != std::string::npos && std::strchr(signs, t[last]) != nullptr;
         }
 
+        // Only digits: a counter (the Tutorial's lesson timer).
         bool number(const std::string &t)
         {
             return !t.empty() && std::all_of(t.begin(), t.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)); });
@@ -2844,6 +2843,7 @@ namespace sc3a::screen
 
         uint32_t g_promptTick = 0; // when a quick-time prompt was last on the screen, or about to be
         bool g_prompted = false;   // one has been
+        bool g_cardChecked = false; // the memory card check is over: our keys are due
         uint32_t g_warnTick = 0;   // when the last warning of Chronicles' map was said, 0 for none
         bool urgent() { return (g_prompted && g_tick - g_promptTick < 60) || (g_warnTick != 0 && g_tick - g_warnTick < 90); } // nothing cuts it off
 
@@ -4480,6 +4480,21 @@ namespace sc3a::screen
             announce(now, g_shown);
             g_shown = std::move(now);
         }
+
+        // Our keys, once, when the memory card check is over; with our menu open, after it has closed and said so.
+        void tellKeys()
+        {
+            static bool told = false;
+            static uint32_t menuAt = 0; // our menu's last frame
+            if (keys::menuOpen())
+                menuAt = g_tick;
+            else if (g_cardChecked && !told && (menuAt == 0 || g_tick - menuAt > 1))
+            {
+                told = true;
+                if (settings::on(settings::ButtonHelp))
+                    speak(menu::keysInWords(), false, "keys");
+            }
+        }
     }
 
     void event(const Sc3aEvent &e)
@@ -4510,14 +4525,11 @@ namespace sc3a::screen
             if (e.a[1] != g_scene)
             {
                 log::line("scene %s -> %s (frame %u)", g_scene == ~0u ? "none" : std::to_string(g_scene).c_str(), where::scene(e.a[1]).c_str(), g_frame);
-                const bool checked = g_scene == kCardScene;
+                g_cardChecked = g_cardChecked || g_scene == kCardScene;
                 g_scene = e.a[1];
-                static bool told = false; // our keys, once
-                if (checked && !told && settings::on(settings::ButtonHelp))
-                    speak(menu::keysInWords(), false, "keys");
-                told = told || checked;
             }
             frameEnd();
+            tellKeys();
             break;
         default:
             break;

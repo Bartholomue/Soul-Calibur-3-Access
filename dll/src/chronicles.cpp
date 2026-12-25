@@ -140,8 +140,16 @@ namespace sc3a::chronicles
         readPanel(texts, page);
         const bool briefing = std::any_of(texts.begin(), texts.end(), [](const Text &t) { return t.text == "CHRONICLE BRIEFING"; });
         page.briefing = briefing;
-        if (std::any_of(texts.begin(), texts.end(), [](const Text &t) { return t.text == "CHRONICLE RESULT"; }))
+        const auto drawn = [&](const char *what) { return std::any_of(texts.begin(), texts.end(), [&](const Text &t) { return t.text == what; }); };
+        // Of a chronicle lost, the page's heading is drawn 5 frames after the rest: nothing is read until then (half a second at most).
+        static int headless = 0;
+        const bool result = drawn("CHRONICLE RESULT");
+        headless = !result && drawn("Assessment") ? headless + 1 : 0;
+        if (result)
             page.result = chronicleResult(texts);
+        else if (headless > 0 && headless <= 30)
+            for (Text &t : texts)
+                t.taken = true;
         if (!briefing)
             return page;
         // The line at the bottom turns from one to the other every second: "START BUTTON: Briefing Menu", "Unit Menu".
@@ -236,8 +244,8 @@ namespace sc3a::chronicles
         for (const std::string &file : files)
             if (file.compare(0, 8, "Data No.") != 0 && file != "No data.")
                 return {};
-        uint32_t task = u32(guest::kRootTask), selected = 3;
-        for (int n = 0; n < guest::kMaxTasks && guest::isPointer(task); ++n, task = u32(task))
+        uint32_t selected = 3;
+        for (const uint32_t task : guest::tasks())
             if (u32(task + 0x4C) == kFiles)
                 selected = u32(task + 0x80);
         if (selected > 2)
@@ -455,8 +463,8 @@ namespace sc3a::chronicles
 
         bool readField(Field &f)
         {
-            uint32_t a = u32(guest::kRootTask), map = 0;
-            for (int n = 0; n < guest::kMaxTasks && guest::isPointer(a); ++n, a = u32(a))
+            uint32_t map = 0;
+            for (const uint32_t a : guest::tasks())
             {
                 const uint32_t kind = u32(a + 0x4C);
                 if (kind == kMap)
@@ -1035,8 +1043,8 @@ namespace sc3a::chronicles
     {
         static uint32_t last = 0;
         static int still = 100; // frames the clock has stood still
-        uint32_t a = u32(guest::kRootTask), clock = 0;
-        for (int n = 0; guest::usaDisc() && n < guest::kMaxTasks && guest::isPointer(a); ++n, a = u32(a))
+        uint32_t clock = 0;
+        for (const uint32_t a : guest::tasks())
             if (u32(a + 0x4C) == kMap && u32(a + 0x68) == kUnits)
                 clock = u32(a + 0x78);
         still = clock != 0 && last != 0 && clock != last ? 0 : still + 1;

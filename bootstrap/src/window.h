@@ -33,6 +33,9 @@ namespace boot::window
     void starting(); // the game is starting: its window comes soon
     void handOver(HWND game); // the game's window is there: it gets the focus, and ours goes
 
+    // Tab into this text field selects nothing, so a screen reader reads a line and not "selected".
+    void readByLine(HWND text);
+
     // Any thread: runs it on the window's thread, where its dialogs belong; owner is the window when it is shown.
     void dialog(const std::function<void(HWND owner)> &show);
 }

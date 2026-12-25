@@ -27,14 +27,12 @@ namespace sc3a::glossary
         {
             Page p;
             uint32_t pageText = 0;
-            int n = 0;
-            for (uint32_t t = u32(guest::kRootTask); guest::isPointer(t) && n < guest::kMaxTasks; t = u32(t), ++n)
+            for (const uint32_t t : guest::tasks())
                 if (u32(t + 0x4C) == kPageTask)
                     pageText = u32(t + 0xC4);
             if (!guest::isPointer(pageText))
                 return p;
-            n = 0;
-            for (uint32_t t = u32(guest::kRootTask); guest::isPointer(t) && n < guest::kMaxTasks; t = u32(t), ++n)
+            for (const uint32_t t : guest::tasks())
                 if (u32(t + 0x4C) == kTextTask && u32(t + 0x60) == pageText)
                     p.text = pageText, p.first = u16(t + 0x64);
             return p;
