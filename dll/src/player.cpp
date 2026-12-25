@@ -292,7 +292,7 @@ namespace sc3a::player
                         if (!device.opened())
                         {
                             // After a failure, or a device that went away, again in a second.
-                            g_wake.wait_for(lock, std::chrono::seconds(told ? 1 : 3600), [] { return g_stop || (g_open); });
+                            g_wake.wait_for(lock, std::chrono::seconds(told ? 1 : 3600), [] { return g_stop || g_open; });
                             if (told && !g_stop)
                                 g_wake.wait_for(lock, std::chrono::seconds(1), [] { return g_stop; });
                         }

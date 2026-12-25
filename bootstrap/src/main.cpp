@@ -142,7 +142,10 @@ namespace
     {
         std::string changelog, error;
         if (!httpGet(std::string("https://raw.githubusercontent.com/") + kAccessRepo + "/v" + r.version + "/CHANGELOG.md", changelog, error))
+        {
             slog::line("the changelog: %s", error.c_str());
+            return {}; // what came of it would pass for all of the changes
+        }
         return changesBetween(changelog, kAccessVersion, r.version);
     }
 
@@ -271,6 +274,8 @@ namespace
         const std::string zip = downloadRelease(p, r);
         if (zip.empty())
             return false;
+        if (r.shaUrl.empty() && !writeFile(zip + ".sha256", r.sha)) // the updater reads it from a file
+            slog::line("%s.sha256 could not be written", zip.c_str());
         task("Installing the update.");
         window::canStop(false);
         std::string last;

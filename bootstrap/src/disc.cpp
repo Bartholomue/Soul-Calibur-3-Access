@@ -20,6 +20,8 @@ namespace boot
 
     bool supportedDisc(const std::string &what)
     {
+        if (what.find("fan mod") != std::string::npos) // the Arcade Edition has the USA disc's serial
+            return false;
         std::smatch m;
         if (!std::regex_search(what, m, std::regex("[A-Z]{4}-[0-9]{5}")))
             return true;

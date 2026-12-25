@@ -126,6 +126,9 @@ namespace sc3a::menu
             {settings::GrabView, "Grab View",
              "Grab Indicator ticks when your opponent comes within reach of your grab.",
              "Grab Indicator ticks when you come within reach of your opponent's grab."},
+            {settings::Bomb, "Bomb Cues", nullptr,
+             "In Blast Chase, a mission of Soul Arena, the bomb ticks from the side of the fighter who has it, faster and brighter as its fuse burns down. "
+             "When it changes hands, four quick notes run from the one fighter to the other. The health bells are silent there, as the fuse is the health."},
         };
         constexpr Entry kAdvanced[] = {
             {settings::UpdateEngine, "Automatically update game engine",
@@ -151,12 +154,14 @@ namespace sc3a::menu
         constexpr Form kPostures[] = {{"Crouching", {}, -1}, {"Standing", {}, 0}, {"In the air", {}, 1}};
         constexpr Form kChanges[] = {{"Crouching", {}, 0}, {"Standing Up", {}, tones::Stand - tones::Crouch}};
         constexpr Form kShares[] = {{"5 percent", {}, 3}, {"25 percent", {}, 2}, {"50 percent", {}, 1}, {"75 percent", {}, 0}};
+        constexpr Form kFuses[] = {{"Full", {}, 0}, {"75 percent", {}, 1}, {"50 percent", {}, 2}, {"25 percent", {}, 3}};
+        constexpr Form kHandoffs[] = {{"To you", {0.8f, 0.0f, -1.6f}, 0}, {"To your opponent", {-0.8f, 0.0f, 1.6f}, 0}};
         struct Forms
         {
             const Form *all = nullptr; // null: it has one form only
             int count = 0, first = 0;  // first: the one it is come to in
         };
-        constexpr Forms kOne, kThreeHeights = {kHeights, 3, 1}, kThreeDepths = {kDepths, 3, 1}, kTwoBends = {kBends, 2, 1}, kThreePostures = {kPostures, 3, 1}, kFourShares = {kShares, 4, 3}, kTwoChanges = {kChanges, 2, 0};
+        constexpr Forms kOne, kThreeHeights = {kHeights, 3, 1}, kThreeDepths = {kDepths, 3, 1}, kTwoBends = {kBends, 2, 1}, kThreePostures = {kPostures, 3, 1}, kFourShares = {kShares, 4, 3}, kTwoChanges = {kChanges, 2, 0}, kFourFuses = {kFuses, 4, 0}, kTwoHandoffs = {kHandoffs, 2, 1};
         struct Lesson
         {
             const char *name;
@@ -202,6 +207,10 @@ namespace sc3a::menu
              "The tick backwards: the fighter has left the reach of the other's grab. The pitch says how they are: crouching, standing or in the air."},
             {"Out of Grab Range, Lying Down", tones::OutLying, kOne, 0.0f, settings::GrabIndicator,
              "The lowest tick backwards: the fighter has left the reach of the other's grab, lying down."},
+            {"Bomb Fuse", tones::Fuse, kFourFuses, 0.0f, settings::Bomb,
+             "One dry tick of the bomb's fuse, as of a clock, in Blast Chase. In the mission it ticks from the side of the fighter who has the bomb, faster and brighter the less is left of the fuse."},
+            {"Bomb Handoff", tones::Handoff, kTwoHandoffs, 0.0f, settings::Bomb,
+             "Four quick notes: in Blast Chase, the bomb has changed hands. They run from the fighter who had it to the one who has it now. Here you are on the left."},
             {"Ring Edge", tones::RingEdge, kThreeDepths, 0.0f, settings::RingEdge,
              "Wind: an edge of the ring that can be fallen over is near. In a match it goes on for as long as it is, louder the closer it is, from the side it is on. "
              "It is higher when the edge is further into the screen than the fighter, and lower when nearer."},
@@ -321,7 +330,7 @@ namespace sc3a::menu
             const Lesson &l = kLessons[g_row];
             const int volume = settings::value(l.volume); // off: to be heard here all the same
             const Form form = l.forms.all != nullptr ? l.forms.all[g_form] : Form{};
-            return {l.tone + form.more, {l.side, form.place.depth}, volume != 0 ? volume : settings::kVolumeDefault};
+            return {l.tone + form.more, {l.side + form.place.side, form.place.depth, form.place.moves}, volume != 0 ? volume : settings::kVolumeDefault};
         }
         const Option o = entry().option;
         if (!settings::isVolume(o) || o == settings::Ambience) // (the game's own: heard as it plays)
@@ -330,6 +339,8 @@ namespace sc3a::menu
             return {o == settings::Walls ? tones::Wall : tones::RingEdge, {}, settings::value(o)};
         if (o == settings::GrabIndicator)
             return {tones::TickStanding, {settings::on(settings::GrabView) ? 0.5f : -0.5f, 0.0f}, settings::value(o)}; // whose grab it is
+        if (o == settings::Bomb)
+            return {tones::Fuse, {}, settings::value(o)};
         // The player's from the left and the opponent's from the right, as a match begins for player 1.
         const bool attack = o == settings::MyAttacks || o == settings::OpponentAttacks;
         const bool posture = o == settings::MyPosture || o == settings::OpponentPosture;
@@ -364,7 +375,9 @@ namespace sc3a::menu
             const std::string control = bindings::control(button);
             return control.empty() ? std::string("not assigned") : before + control;
         };
-        const std::string window = bindings::control(bindings::kSettingsWindow);
+        std::string window = bindings::control(bindings::kSettingsWindow);
+        if (window == "F2") // the key already named
+            window.clear();
         const bool hold = bindings::holdOpensSettings();
         std::string engine = "Press F2";
         if (!window.empty())

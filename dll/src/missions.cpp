@@ -41,8 +41,7 @@ namespace sc3a::missions
         State s;
         if (scene == kScene && guest::usaDisc())
         {
-            uint32_t t = guest::u32(guest::kRootTask);
-            for (int n = 0; n < guest::kMaxTasks && guest::isPointer(t) && !s.on; ++n, t = guest::u32(t))
+            for (const uint32_t t : guest::tasks())
             {
                 if (guest::u32(t + 0x4C) != kTask)
                     continue;
@@ -61,6 +60,7 @@ namespace sc3a::missions
                 s.begins = begins;
                 s.difficulty = kDifficulties[d];
                 s.name = boxName(m, s.difficulty);
+                break;
             }
         }
         if (!s.on)

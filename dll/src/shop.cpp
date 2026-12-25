@@ -34,8 +34,7 @@ namespace sc3a::shop
         State s;
         if (scene != kScene || !guest::usaDisc())
             return s;
-        uint32_t t = guest::u32(guest::kRootTask);
-        for (int n = 0; n < guest::kMaxTasks && guest::isPointer(t); ++n, t = guest::u32(t))
+        for (const uint32_t t : guest::tasks())
         {
             const uint32_t kind = guest::u32(t + 0x4C);
             if (const uint32_t words = guest::u32(t + textbox::kWords); kind == textbox::kKind && guest::isPointer(words)) // the keeper's box

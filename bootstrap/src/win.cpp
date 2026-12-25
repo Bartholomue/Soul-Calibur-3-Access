@@ -532,6 +532,14 @@ namespace boot
         });
     }
 
+    // What a dialog returned as the player's answer, in the log too.
+    static Answer answered(INT_PTR r)
+    {
+        const Answer answer = r == IDYES ? Answer::Yes : r == IDNO ? Answer::No : Answer::Cancel;
+        note("answer", answer == Answer::Yes ? "Yes" : answer == Answer::No ? "No" : "Cancel");
+        return answer;
+    }
+
     Answer ask(const std::string &text, bool withCancel)
     {
         if (stopped())
@@ -542,9 +550,7 @@ namespace boot
             r = MessageBoxW(owner, wide(text).c_str(), window::caption().c_str(),
                             (withCancel ? MB_YESNOCANCEL : MB_YESNO) | MB_ICONQUESTION | MB_SETFOREGROUND);
         });
-        const Answer answer = r == IDYES ? Answer::Yes : r == IDNO ? Answer::No : Answer::Cancel;
-        note("answer", answer == Answer::Yes ? "Yes" : answer == Answer::No ? "No" : "Cancel");
-        return answer;
+        return answered(r);
     }
 
     namespace
@@ -553,13 +559,6 @@ namespace boot
         {
             std::wstring question, label, text;
         };
-
-        // Tab into the text selects nothing, so a screen reader reads a line and not "selected".
-        LRESULT CALLBACK readProc(HWND window, UINT message, WPARAM w, LPARAM l, UINT_PTR, DWORD_PTR)
-        {
-            const LRESULT r = DefSubclassProc(window, message, w, l);
-            return message == WM_GETDLGCODE ? r & ~static_cast<LRESULT>(DLGC_HASSETSEL) : r;
-        }
 
         INT_PTR CALLBACK textDialog(HWND window, UINT message, WPARAM w, LPARAM l)
         {
@@ -570,7 +569,7 @@ namespace boot
                 SetDlgItemTextW(window, kQuestion, t.question.c_str());
                 SetDlgItemTextW(window, kLabel, t.label.c_str());
                 SetDlgItemTextW(window, kReadText, t.text.c_str());
-                SetWindowSubclass(GetDlgItem(window, kReadText), readProc, 1, 0);
+                window::readByLine(GetDlgItem(window, kReadText));
                 SetForegroundWindow(window);
                 SetFocus(GetDlgItem(window, IDYES)); // as in a message box: the question is read, and Shift+Tab goes to the text
                 return FALSE;
@@ -601,9 +600,7 @@ namespace boot
         }
         note("asked", question);
         note("with the text", text);
-        const Answer answer = r == IDYES ? Answer::Yes : r == IDNO ? Answer::No : Answer::Cancel;
-        note("answer", answer == Answer::Yes ? "Yes" : answer == Answer::No ? "No" : "Cancel");
-        return answer;
+        return answered(r);
     }
 
     std::string pickDisc(const std::string &startFolder)

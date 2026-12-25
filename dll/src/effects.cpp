@@ -54,8 +54,7 @@ namespace sc3a::effects
         if (!guest::usaDisc())
             return {};
         std::vector<std::tuple<float, float, uint32_t>> icons; // y, x, effect
-        uint32_t t = guest::u32(guest::kRootTask);
-        for (int n = 0; n < guest::kMaxTasks && guest::isPointer(t); ++n, t = guest::u32(t))
+        for (const uint32_t t : guest::tasks())
         {
             const float x = guest::f32(t + 0x70), y = guest::f32(t + 0x74);
             if (guest::u32(t + 0x4C) == kIconTask && x >= 460.0f && x <= 640.0f && y >= 290.0f && y <= 360.0f)

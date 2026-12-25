@@ -82,8 +82,7 @@ namespace sc3a::fight
         const uint32_t at = guest::g_host.addr_fight_phase;
         if (scene != guest::kFightScene || !guest::usaDisc() || at == 0 || !rounds(guest::u32(at))) // (not its menus)
             return false;
-        uint32_t t = guest::u32(guest::kRootTask);
-        for (int n = 0; n < guest::kMaxTasks && guest::isPointer(t); ++n, t = guest::u32(t))
+        for (const uint32_t t : guest::tasks())
             if (guest::u32(t + 0x4C) == kLesson)
                 return guest::u16(t + kStep) < kResult;
         return false;

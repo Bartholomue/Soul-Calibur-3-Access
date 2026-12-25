@@ -39,6 +39,7 @@ namespace sc3a::settings
         EdgeOpponent, // "Edge Tracking": whose fighter those two follow: on: the opponent's, off: the player's
         GrabIndicator, // the volume of its tick
         GrabView,   // "Grab View": whose grab's reach is ticked for: on: the opponent's, off: the player's
+        Bomb,       // "Bomb Cues": the volume of Blast Chase's fuse and of the bomb changing hands
         UpdateEngine, // the bootstrapper asks GitHub for a newer recomp at each start
         UpdateAccess, // and for a newer version of this
         RegionWarning, // still to be warned that the disc isn't the USA one: off once the bootstrapper has. Not in the menu
@@ -51,7 +52,7 @@ namespace sc3a::settings
     void load(const std::string &folder);
 
     // Descriptions on Automatic, the interrupting, Button Help, the health with its name, the sounds, the updates or the disc's warning on.
-    // By default all but the descriptions, the interrupting, Action Cue Timing, My Side, Edge Tracking and Grab View are. A number is on when it isn't 0.
+    // What each is by default: kEntries in settings.cpp. A number is on when it isn't 0.
     bool on(Option option);
     // The option's value: 0 or 1 for a switch.
     int value(Option option);

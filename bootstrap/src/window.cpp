@@ -22,7 +22,6 @@ namespace boot::window
 
         std::atomic<HWND> g_window{nullptr};
         HWND g_text = nullptr, g_bar = nullptr, g_cancel = nullptr;
-        WNDPROC g_editProc = nullptr;
         int g_dialogs = 0; // open now (the window's thread)
         bool g_marquee = false;
 
@@ -115,13 +114,6 @@ namespace boot::window
             ShowWindow(window, SW_HIDE);
         }
 
-        // The text: Tab into it selects nothing, so a screen reader reads a line and not "selected".
-        LRESULT CALLBACK editProc(HWND window, UINT message, WPARAM w, LPARAM l)
-        {
-            const LRESULT r = CallWindowProcW(g_editProc, window, message, w, l);
-            return message == WM_GETDLGCODE ? r & ~static_cast<LRESULT>(DLGC_HASSETSEL) : r;
-        }
-
         void build(HWND window)
         {
             const int dpi = static_cast<int>(GetDpiForSystem());
@@ -142,7 +134,13 @@ namespace boot::window
             g_bar = control(PROGRESS_CLASSW, L"Progress", 0, kBar, 16, 124, 468, 20);
             g_cancel = control(L"BUTTON", L"Cancel", WS_TABSTOP | BS_PUSHBUTTON, IDCANCEL, 394, 158, 90, 28);
             SendMessageW(g_bar, PBM_SETRANGE32, 0, 100);
-            g_editProc = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(g_text, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(editProc)));
+            readByLine(g_text);
+        }
+
+        LRESULT CALLBACK lineProc(HWND text, UINT message, WPARAM w, LPARAM l, UINT_PTR, DWORD_PTR)
+        {
+            const LRESULT r = DefSubclassProc(text, message, w, l);
+            return message == WM_GETDLGCODE ? r & ~static_cast<LRESULT>(DLGC_HASSETSEL) : r;
         }
 
         LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM w, LPARAM l)
@@ -214,6 +212,11 @@ namespace boot::window
     {
         static const bool test = GetEnvironmentVariableW(L"SC3_ACCESS_TEST_WINDOW", nullptr, 0) != 0;
         return test ? L"TEST - " + words : words;
+    }
+
+    void readByLine(HWND text)
+    {
+        SetWindowSubclass(text, lineProc, 1, 0);
     }
 
     bool alreadyOpen(const std::string &folder)

@@ -29,10 +29,10 @@ namespace sc3a::buttons
     // "SELECT BUTTON: ICON DATA", written out by the game: "SELECT: ICON DATA". Empty for any other text.
     std::string written(const std::string &text);
 
-    // Each phrase is told once on a page, behind everything else, as some take turns at one place and others blink.
     // "Cross or Circle: Confirm", "Triangle or Square: Back": the same in every menu, so never said (the user, 2026-12-20).
     bool universal(const std::string &phrase);
 
+    // Each phrase is told once on a page, behind everything else, as some take turns at one place and others blink.
     class Teller
     {
     public:

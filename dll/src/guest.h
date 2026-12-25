@@ -42,7 +42,25 @@ namespace sc3a::guest
 
     // The scene's first task (its address is here); each task begins with the next one's address.
     constexpr uint32_t kRootTask = 0x4EE024;
-    constexpr int kMaxTasks = 400;
+
+    // The scene's tasks in their order: "for (const uint32_t t : tasks())". None on another disc than the USA one.
+    class tasks
+    {
+    public:
+        struct End
+        {
+        };
+        struct Iterator
+        {
+            uint32_t task;
+            int left; // a list that never ends is left after this many
+            uint32_t operator*() const { return task; }
+            Iterator &operator++() { return task = u32(task), --left, *this; }
+            bool operator!=(End) const { return left > 0 && isPointer(task); }
+        };
+        Iterator begin() const { return {usaDisc() ? u32(kRootTask) : 0, 400}; }
+        End end() const { return {}; }
+    };
 
     // A fight (docs/GAME.md, "Fight state"): the scene, the Museum's character viewer too; from its phase (addr_fight_phase), 1 while a pause menu is
     // open; and each fighter's block (side 0: player 1's, USA), in which the health is, a float, after the most it can be.

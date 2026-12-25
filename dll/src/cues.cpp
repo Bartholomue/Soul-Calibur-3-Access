@@ -33,6 +33,7 @@ namespace sc3a::cues
         constexpr float kLead = 2.0f;       // frames: sent that much before an attack can hit (the user's choice; a sound takes 42 to 56 ms to the speaker)
         constexpr uint32_t kRoundOn = 2;   // the fight's phase
         constexpr float kFarthest = 3.0f, kClosest = 0.8f; // how far from an edge or a wall its sound begins, and is at its loudest: no fighter stands closer (measured)
+        constexpr float kFuseStart = 30.0f, kFuseEnd = 5.0f; // frames from one tick of the bomb to the next: with the fuse whole, and burnt down
         constexpr float kMiddle = 2048.0f, kHalfScreen = 256.0f;
 
         constexpr struct { float share; int tone; } kSteps[] = {
@@ -107,7 +108,9 @@ namespace sc3a::cues
         std::string inWords(tones::Place at)
         {
             const auto percent = [](float part) { return std::to_string(std::lround(std::fabs(part) * 100.0f)); };
-            return (at.side < 0.0f ? ", left " : ", right ") + percent(at.side) + (at.depth < 0.0f ? ", near " : ", far ") + percent(at.depth);
+            const float to = at.side + at.moves;
+            return (at.side < 0.0f ? ", left " : ", right ") + percent(at.side) + (at.moves == 0.0f ? "" : (to < 0.0f ? " to left " : " to right ") + percent(to)) +
+                   (at.depth < 0.0f ? ", near " : ", far ") + percent(at.depth);
         }
 
         void sound(int tone, tones::Place at, int volume, const std::string &who, const std::string &why)
@@ -334,10 +337,70 @@ namespace sc3a::cues
             goOn(g_going[1], around.wall, c, side);
         }
 
-        void health(int side, Fighter &f)
+        // Blast Chase's bomb (docs/GAME.md, "Blast Chase"): its fuse is the health of the fighter who has it, on the screen too.
+        struct Bomb
+        {
+            int holder = -1;       // the side who has it
+            float left = 0.0f;     // of the fuse, as health
+            float since = 1000.0f; // frames since the last tick, or since it changed hands: the first tick comes as the fuse is lit
+        };
+        Bomb g_bomb;
+
+        int bombHolder() // -1: there is no bomb in this fight
+        {
+            constexpr uint32_t kRules = 0x53F060, kFlags = 0x53CD40, kBombRule = 83;
+            bool rule = false;
+            for (uint32_t i = 0; i < 10 && !rule; ++i)
+                rule = guest::u32(kRules + i * 4) == kBombRule;
+            const bool one = (guest::u16(kFlags) & 1) != 0, two = (guest::u16(kFlags + 2) & 1) != 0;
+            return !rule || one == two ? -1 : two ? 1 : 0;
+        }
+
+        // Where a fighter is, as far as the bomb goes: well to their side even when the two stand close together, as they do when a blow passes it on, so that
+        // it is always plain who has it (the user, 2026-12-25).
+        tones::Place bombPlace(int side)
+        {
+            const float at = placeOf(side).side;
+            return {at == 0.0f ? 0.0f : std::copysign(std::max(0.8f, std::fabs(at)), at), 0.0f};
+        }
+
+        void bomb(int holder)
+        {
+            const int volume = settings::value(settings::Bomb);
+            if (volume == 0 || holder < 0)
+            {
+                g_bomb = {};
+                return;
+            }
+            const uint32_t at = guest::fighter(holder);
+            const float most = guest::f32(at + kMostHealth), left = guest::f32(at + guest::kHealth);
+            if (holder != g_bomb.holder)
+            {
+                const int before = g_bomb.holder;
+                g_bomb.holder = holder, g_bomb.left = left;
+                if (before < 0)
+                    return;
+                g_bomb.since = 0.0f;
+                tones::Place from = bombPlace(before);
+                from.moves = -2.0f * from.side;
+                sound(tones::Handoff, from, volume, player(holder), {});
+                return;
+            }
+            const bool burning = left < g_bomb.left;
+            g_bomb.left = left, g_bomb.since += 1.0f;
+            if (!burning || !(left > 0.0f) || !(most > 0.0f))
+                return;
+            const float share = std::min(1.0f, left / most);
+            if (g_bomb.since < kFuseEnd + (kFuseStart - kFuseEnd) * share)
+                return;
+            g_bomb.since = 0.0f;
+            sound(tones::Fuse + std::clamp(static_cast<int>((1.0f - share) * 4.0f), 0, 3), bombPlace(holder), volume, player(holder), " (" + std::to_string(std::lround(share * 100.0f)) + " percent left)");
+        }
+
+        void health(int side, Fighter &f, bool bomb)
         {
             const int volume = settings::value(of(side, settings::MyHealth, settings::OpponentHealth));
-            if (volume == 0)
+            if (volume == 0 || (bomb && settings::value(settings::Bomb) != 0)) // (the bomb's fuse is their health, and ticks)
             {
                 f.lowest = -1.0f;
                 return;
@@ -426,17 +489,19 @@ namespace sc3a::cues
         surroundings(fighting && guest::u32(phase + guest::kPause) == 0);
         if (!fighting)
         {
-            g_fighter[0] = g_fighter[1] = {}, g_inReach = g_grabberMoved = false, g_beyond = 0;
+            g_fighter[0] = g_fighter[1] = {}, g_inReach = g_grabberMoved = false, g_beyond = 0, g_bomb = {};
             return;
         }
         if (guest::u32(phase + guest::kPause) != 0)
             return;
+        const int holder = bombHolder();
         for (int side = 0; side < 2; ++side)
         {
             attack(side, g_fighter[side]);
             stance(side, g_fighter[side]);
-            health(side, g_fighter[side]);
+            health(side, g_fighter[side], holder >= 0);
         }
+        bomb(holder);
         grabRange();
     }
 

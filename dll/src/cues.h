@@ -1,5 +1,5 @@
 // The fight's sounds (docs/READING.md, "The fight's sounds"): each attack as it begins, by its height and kind, crouching and standing up, a fighter's
-// health as it falls past a step, and where a fighter is, all from where the fighter is on the screen; and the ring's edge and the walls near one. USA disc only.
+// health as it falls past a step, Blast Chase's bomb, and where a fighter is, all from where the fighter is on the screen; and the ring's edge and the walls near one. USA disc only.
 #pragma once
 
 #include "tones.h"

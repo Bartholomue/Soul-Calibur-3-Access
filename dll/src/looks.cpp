@@ -1,6 +1,5 @@
 #include "looks.h"
 
-
 namespace sc3a::looks
 {
     namespace

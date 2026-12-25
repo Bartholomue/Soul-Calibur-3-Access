@@ -58,8 +58,7 @@ namespace sc3a::museum
         uint32_t without = 0; // the events' panels without a picture
         if ((scene == kGalleryScene || scene == kSelectScene) && guest::usaDisc())
         {
-            uint32_t t = u32(guest::kRootTask);
-            for (int n = 0; n < guest::kMaxTasks && guest::isPointer(t); ++n, t = u32(t))
+            for (const uint32_t t : guest::tasks())
             {
                 const uint32_t kind = u32(t + 0x4C);
                 if (scene == kGalleryScene && kind == kGallery)

@@ -222,9 +222,11 @@ Tab) closes them, and so does any other button of the game (START, L2, R2, L3), 
 
   Grab View. Me, as at first, ticks when your opponent comes within reach of your grab; Opponent, when you come within
   reach of theirs;
+
+  Bomb Cues, 0 to 15 and 12 at first: how loud the bomb of Soul Arena's Blast Chase is;
 - Learn Sounds: each of the sounds of a fight, to get to know them. Up and Down play each as you come to it, in its middle form if
   it has several. Left and Right go round its forms (an attack low, mid or high; a fighter nearer or further into the screen;
-  health at 5, 25, 50 or 75 percent; crouching or standing up) and play each. Cross, Square, Circle and Triangle play the sound again without speech.
+  health at 5, 25, 50 or 75 percent; crouching or standing up; how much of a fuse is left) and play each. Cross, Square, Circle and Triangle play the sound again without speech.
   The context key explains it. Nothing is changed here;
 - Advanced: Automatically update game engine. On, Play SC3 Access.exe looks for a newer Soulcalibur III Recomp each time you start it,
   and asks before it updates. Off, it doesn't look. Automatically update Access: the same for a newer Soulcalibur III Access.
@@ -284,6 +286,10 @@ nearer. Characters sway as they stand: at the very end of the reach it can tick 
 may miss there. With Grab View on Opponent it tells instead when you come within reach of your opponent's grab, and leave it, from their
 side.
 
+The bomb (Bomb Cues), in Blast Chase, Mission 04 of Soul Arena: a dry tick, as of a clock, comes from the side of the fighter who has the bomb, and
+follows them. It ticks faster and brighter as the fuse burns down. Hit your opponent to pass the bomb on: when it changes hands, four quick notes run
+from the one fighter to the other. Passed on, it has its whole fuse again. The health bells are silent there, as the fuse is the health.
+
 ## The recomp's own keys
 
 Soulcalibur III Recomp has keys of its own. Each now says what it did:
@@ -315,7 +321,7 @@ The folder SC3Access\Log has two new files each time you play. Their names end w
   pressed. It also has the version of the recomp, and when the game's window came to the front
 
 Send the two of the time the problem happened. None is ever deleted: delete old ones whenever you like. Both name the version of Soulcalibur III Access (you also hear it as the game starts:
-"Soulcalibur III Access 0.9.16"). Please send these files, and say the version, with a bug report. What each version changed is
+"Soulcalibur III Access 0.9.17"). Please send these files, and say the version, with a bug report. What each version changed is
 in [the changelog](CHANGELOG.md). Problems with the game itself (graphics, sound, crashes that also happen without
 Soulcalibur III Access) belong to Soulcalibur III Recomp's own GitHub page.
 
