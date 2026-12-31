@@ -23,6 +23,7 @@ namespace sc3a::keys
             bool select = false;
             uint32_t selectSince = 0;
             uint32_t sent = 0, sentUntil = 0; // our own short press
+            uint32_t late = 0, owed = 0; // pressed while the map is held, for the game to get after it: still down, and let go of already
         };
 
         std::mutex g_mutex; // pad() is called on the window's thread, the others on the game's
@@ -33,6 +34,7 @@ namespace sc3a::keys
         bool g_context = false; // the context key is ours though g_fighting
         bool g_match = false;
         bool g_map = false; // L3 is ours: Chronicles' map
+        bool g_hold = false, g_letGo = false; // hold(), letGo()
         std::vector<Event> g_events;
 
         // The order of Sc3aPad::pressure.
@@ -94,6 +96,8 @@ namespace sc3a::keys
                 p.trapped |= button;
                 return;
             }
+            if (!g_open && g_hold && (button & (SC3A_PAD_L1 | SC3A_PAD_R1)) == 0)
+                p.trapped |= button, p.late |= button, g_letGo = true;
             if (!g_open)
                 return;
             p.trapped |= button;
@@ -119,6 +123,8 @@ namespace sc3a::keys
         {
             Player &p = g_players[player];
             p.trapped &= ~button;
+            p.owed |= p.late & button;
+            p.late &= ~button;
             if (button == kSettingsButton)
                 p.select = false;
             if (button != kContextButton && button != kPositionButton)
@@ -163,6 +169,8 @@ namespace sc3a::keys
         {
             if (!g_open && centred(*sticks[s][0]) && centred(*sticks[s][1]))
                 p.sticks[s] = false;
+            else if (!g_open && g_hold)
+                g_letGo = true;
             if (g_open || p.sticks[s])
                 *sticks[s][0] = *sticks[s][1] = kRest;
         }
@@ -198,6 +206,28 @@ namespace sc3a::keys
         }
     }
 
+    void hold(bool on)
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        if (g_hold && !on)
+            for (Player &p : g_players)
+            {
+                p.trapped &= ~p.late;
+                if (p.owed != 0)
+                    p.sent = p.owed, p.sentUntil = g_tick + kPassthrough + 1;
+                p.late = p.owed = 0;
+            }
+        if (on != g_hold)
+            g_letGo = false;
+        g_hold = on;
+    }
+
+    bool letGo()
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        return g_letGo;
+    }
+
     bool menuOpen()
     {
         std::lock_guard<std::mutex> lock(g_mutex);
@@ -217,7 +247,7 @@ namespace sc3a::keys
         std::lock_guard<std::mutex> lock(g_mutex);
         for (Player &p : g_players)
             p = {};
-        g_open = g_fighting = g_prompt = g_context = g_match = g_map = false;
+        g_open = g_fighting = g_prompt = g_context = g_match = g_map = g_hold = g_letGo = false;
         g_owner = 0;
         g_events.clear();
     }

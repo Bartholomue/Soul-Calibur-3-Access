@@ -1,4 +1,5 @@
 #include "cues.h"
+#include "chronicles.h"
 #include "fight.h"
 #include "guest.h"
 #include "keys.h"
@@ -108,9 +109,7 @@ namespace sc3a::cues
         std::string inWords(tones::Place at)
         {
             const auto percent = [](float part) { return std::to_string(std::lround(std::fabs(part) * 100.0f)); };
-            const float to = at.side + at.moves;
-            return (at.side < 0.0f ? ", left " : ", right ") + percent(at.side) + (at.moves == 0.0f ? "" : (to < 0.0f ? " to left " : " to right ") + percent(to)) +
-                   (at.depth < 0.0f ? ", near " : ", far ") + percent(at.depth);
+            return (at.side < 0.0f ? ", left " : ", right ") + percent(at.side) + (at.depth < 0.0f ? ", near " : ", far ") + percent(at.depth);
         }
 
         void sound(int tone, tones::Place at, int volume, const std::string &who, const std::string &why)
@@ -342,18 +341,15 @@ namespace sc3a::cues
         {
             int holder = -1;       // the side who has it
             float left = 0.0f;     // of the fuse, as health
-            float since = 1000.0f; // frames since the last tick, or since it changed hands: the first tick comes as the fuse is lit
+            float since = 1000.0f; // frames since the last tick: the first comes as the fuse is lit
         };
         Bomb g_bomb;
 
         int bombHolder() // -1: there is no bomb in this fight
         {
-            constexpr uint32_t kRules = 0x53F060, kFlags = 0x53CD40, kBombRule = 83;
-            bool rule = false;
-            for (uint32_t i = 0; i < 10 && !rule; ++i)
-                rule = guest::u32(kRules + i * 4) == kBombRule;
+            constexpr uint32_t kFlags = 0x53CD40, kBombRule = 83;
             const bool one = (guest::u16(kFlags) & 1) != 0, two = (guest::u16(kFlags + 2) & 1) != 0;
-            return !rule || one == two ? -1 : two ? 1 : 0;
+            return one == two || !fight::inForce(kBombRule) ? -1 : two ? 1 : 0;
         }
 
         // Where a fighter is, as far as the bomb goes: well to their side even when the two stand close together, as they do when a blow passes it on, so that
@@ -376,14 +372,7 @@ namespace sc3a::cues
             const float most = guest::f32(at + kMostHealth), left = guest::f32(at + guest::kHealth);
             if (holder != g_bomb.holder)
             {
-                const int before = g_bomb.holder;
-                g_bomb.holder = holder, g_bomb.left = left;
-                if (before < 0)
-                    return;
-                g_bomb.since = 0.0f;
-                tones::Place from = bombPlace(before);
-                from.moves = -2.0f * from.side;
-                sound(tones::Handoff, from, volume, player(holder), {});
+                g_bomb = {}, g_bomb.holder = holder, g_bomb.left = left; // the other side ticks as soon as its fuse burns: that tells that it changed hands
                 return;
             }
             const bool burning = left < g_bomb.left;
@@ -483,7 +472,15 @@ namespace sc3a::cues
     void frame(uint32_t scene)
     {
         const bool match = fight::match(scene);
-        player::want(match || keys::menuOpen());
+        const int alert = settings::value(settings::ContactAlert);
+        player::want(match || keys::menuOpen() || (scene == chronicles::kScene && alert != 0));
+        const chronicles::Contact begun = chronicles::contact(); // (asked at 0 too: it keeps who has met)
+        for (const auto &[is, tone] : {std::pair{begun.units, tones::Contact}, {begun.siege, tones::Siege}})
+            if (is && alert != 0)
+            {
+                player::play(tone, {}, alert);
+                note(tones::name(tone));
+            }
         const uint32_t phase = guest::g_host.addr_fight_phase;
         const bool fighting = match && guest::u32(phase) == kRoundOn;
         surroundings(fighting && guest::u32(phase + guest::kPause) == 0);

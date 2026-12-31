@@ -41,6 +41,7 @@ namespace sc3a::settings
             {"verbosity", "button_help", "off", "on", 0, 1, 1},
             {"verbosity", "health_report", "brief", "verbose", 0, 1, 1},
             {"verbosity", "quick_time_handicap", nullptr, nullptr, 0, kQuickTimeMost, kQuickTimeDefault, "quick_time_buffer"},
+            {"verbosity", "unit_speech_delay", nullptr, nullptr, 0, kSpeechDelayMost, 0},
             {"sound_effects", "ui_sounds", "off", "on", 0, 1, 1},
             {"sound_effects", "ambience", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
             {"sound_effects", "my_side", "player_1", "player_2", 0, 1, 0},
@@ -58,6 +59,7 @@ namespace sc3a::settings
             {"sound_effects", "grab_indicator", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
             {"sound_effects", "grab_view", "me", "opponent", 0, 1, 0, nullptr, nullptr, "player", "opponent"},
             {"sound_effects", "bomb_cues", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
+            {"sound_effects", "contact_alert", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
             {"advanced", "automatically_update_game_engine", "off", "on", 0, 1, 1},
             {"advanced", "automatically_update_access", "off", "on", 0, 1, 1},
             {"advanced", "region_warning", "off", "on", 0, 1, 1, nullptr, nullptr, "false", "true"},
@@ -84,15 +86,15 @@ namespace sc3a::settings
             return g_value[option] != 0 ? e.on : e.off;
         }
 
-        // A number the file holds, within the range: false when it isn't one.
+        // A number the file holds, within the range, brought down to a step: false when it isn't one.
         bool number(const std::string &text, const Entry &e, int &out)
         {
-            if (text.empty() || text.size() > 3 || text.find_first_not_of("0123456789") != std::string::npos)
+            if (text.empty() || text.size() > 5 || text.find_first_not_of("0123456789") != std::string::npos)
                 return false;
             const int n = std::stoi(text);
             if (n < e.low || n > e.high)
                 return false;
-            out = n;
+            out = n - n % step(static_cast<Option>(&e - kEntries));
             return true;
         }
 
@@ -217,6 +219,7 @@ namespace sc3a::settings
     bool on(Option option) { return value(option) != 0; }
 
     bool isVolume(Option option) { return isNumber(option) && kEntries[option].high == kVolumeMost; }
+    int step(Option option) { return option == UnitSpeechDelay ? kSpeechDelayStep : 1; }
     bool isNumber(Option option) { return option >= 0 && option < Options && kEntries[option].on == nullptr; }
 
     void set(Option option, int value)
@@ -224,7 +227,8 @@ namespace sc3a::settings
         if (option < 0 || option >= Options)
             return;
         const Entry &e = kEntries[option];
-        g_value[option] = std::clamp(value, e.low, e.high);
+        value = std::clamp(value, e.low, e.high);
+        g_value[option] = value - value % step(option);
         log::line("settings: %s = %s", e.name, written(option).c_str());
         save();
     }

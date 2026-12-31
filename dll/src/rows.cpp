@@ -71,6 +71,7 @@ namespace sc3a::rows
                 return out;
             out.rows.assign(count, {});
             out.selected = static_cast<int>(selected);
+            out.place = static_cast<int>(selected + u32(t + 0x54));
             out.x = guest::f32(row + 0x50), out.y = guest::f32(row + 0x54);
             return out;
         }

@@ -23,6 +23,7 @@ namespace sc3a::rows
             Units // the briefing's: no words, only where the row selected is
         } kind = Menu;
         float x = 0, y = 0; // a menu's and the units': where the row selected is, its left edge or its middle
+        int place = -1;     // the units': which of all of them the row selected is, those scrolled off counted
     };
 
     constexpr float kUnitWide = 300.0f, kUnitHigh = 32.0f;

@@ -29,7 +29,7 @@ namespace sc3a::guest
     inline uint32_t u32(uint32_t address) { return read<uint32_t>(address); }
     inline float f32(uint32_t address) { return read<float>(address); }
 
-    // Only ambience.cpp, chronicles.cpp (the cursor in MOVE) and testing.cpp change the game's memory.
+    // Only ambience.cpp, chronicles.cpp (the cursor in MOVE, and time held by hold()) and testing.cpp change the game's memory (docs/DESIGN.md).
     template <typename T>
     void write(uint32_t address, T v)
     {

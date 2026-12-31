@@ -6,7 +6,7 @@
 
 namespace sc3a::settings
 {
-    // In the order of the file's sections. All are switches (on or off) but QuickTimeHandicap and the volumes, numbers.
+    // In the order of the file's sections. All are switches (on or off) but QuickTimeHandicap, UnitSpeechDelay and the volumes, numbers.
     enum Option
     {
         Characters,
@@ -23,6 +23,7 @@ namespace sc3a::settings
         ButtonHelp,      // the buttons a screen shows (buttons.h)
         HealthReport,    // on: Verbose ("TAKI, 200."), off: Brief ("200")
         QuickTimeHandicap, // frames before a quick-time prompt's buttons are drawn that they are read
+        UnitSpeechDelay,   // milliseconds that Chronicles' map is held after L1 or R1 (chronicles::hold())
         UiSounds,
         Ambience, // the volume of the stages' own sounds: 12 is the game's own
         MySide,    // "My Side", when two people play (cues.cpp, mine()): on: player 2's, off: player 1's
@@ -39,13 +40,15 @@ namespace sc3a::settings
         EdgeOpponent, // "Edge Tracking": whose fighter those two follow: on: the opponent's, off: the player's
         GrabIndicator, // the volume of its tick
         GrabView,   // "Grab View": whose grab's reach is ticked for: on: the opponent's, off: the player's
-        Bomb,       // "Bomb Cues": the volume of Blast Chase's fuse and of the bomb changing hands
+        Bomb,       // "Bomb Cues": the volume of the bomb's ticks in Blast Chase
+        ContactAlert, // the volume of the sounds as units meet on Chronicles' map, and as a stronghold of ours is attacked
         UpdateEngine, // the bootstrapper asks GitHub for a newer recomp at each start
         UpdateAccess, // and for a newer version of this
         RegionWarning, // still to be warned that the disc isn't the USA one: off once the bootstrapper has. Not in the menu
         Options
     };
     constexpr int kQuickTimeMost = 8, kQuickTimeDefault = 0;
+    constexpr int kSpeechDelayMost = 5000, kSpeechDelayStep = 250; // milliseconds, the user's wish (2026-12-27); 0 is off
     constexpr int kVolumeMost = 15, kVolumeDefault = 12; // as the game's own volumes; 0 is off
 
     // Reads the file in this folder (its last slash included); what is missing or not understood is the default.
@@ -58,7 +61,8 @@ namespace sc3a::settings
     int value(Option option);
     bool isNumber(Option option);
     bool isVolume(Option option);
+    int step(Option option); // how far one press of Left or Right changes a number
 
-    // Changed and saved at once. A number is kept within its range.
+    // Changed and saved at once. A number is kept within its range, on one of its steps.
     void set(Option option, int value);
 }

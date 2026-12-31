@@ -18,7 +18,7 @@ namespace sc3a::menu
             const char *name;
             const char *off, *on; // what it does on each value; a number: on alone (of a volume, describe() adds its range)
         };
-        // Manual's words follow "Press the context key, G, R3, to hear".
+        // Manual's words follow "Press the context key, G, R3, to hear"; the map's, "Press F, L3, to hear".
         constexpr Entry kDescriptions[] = {
             {settings::Characters, "Characters",
              "what a character looks like, in the costume shown.",
@@ -74,6 +74,9 @@ namespace sc3a::menu
             {settings::QuickTimeHandicap, "Quick Time Handicap", nullptr,
              "A handicap override, unless it is 0: how many frames before the buttons of a quick-time event are drawn they are "
              "read, from 0 to 8. More leaves more time to react, and 0 reads them as they appear. The default is 0 frames."},
+            {settings::UnitSpeechDelay, "Unit Speech Delay", nullptr,
+             "A handicap override, unless it is 0: how long time stands still on the map of Chronicles of the Sword when L1 or R1 takes you to one of your units, "
+             "so that you can hear about it. Each press of L1 or R1 starts it anew, and the game's other buttons end it. From 0 to 5000 milliseconds, in steps of 250; 0 is off."},
         };
         // The same for both fighters: describe() puts in whose it is for #.
         constexpr const char *kAttackWords =
@@ -128,7 +131,10 @@ namespace sc3a::menu
              "Grab Indicator ticks when you come within reach of your opponent's grab."},
             {settings::Bomb, "Bomb Cues", nullptr,
              "In Blast Chase, a mission of Soul Arena, the bomb ticks from the side of the fighter who has it, faster and brighter as its fuse burns down. "
-             "When it changes hands, four quick notes run from the one fighter to the other. The health bells are silent there, as the fuse is the health."},
+             "When it changes hands, the ticks go over to the other side. The health bells are silent there, as the fuse is the health."},
+            {settings::ContactAlert, "Contact Alert", nullptr,
+             "On the map of Chronicles of the Sword, two quick strikes of steel, the second higher, as soon as one of your units and an enemy unit meet: BATTLE can now be chosen in that unit's menu. "
+             "The same an octave lower as an enemy begins to attack one of your strongholds. Both sound over what is being said. Your own attacks on strongholds don't make it."},
         };
         constexpr Entry kAdvanced[] = {
             {settings::UpdateEngine, "Automatically update game engine",
@@ -155,13 +161,13 @@ namespace sc3a::menu
         constexpr Form kChanges[] = {{"Crouching", {}, 0}, {"Standing Up", {}, tones::Stand - tones::Crouch}};
         constexpr Form kShares[] = {{"5 percent", {}, 3}, {"25 percent", {}, 2}, {"50 percent", {}, 1}, {"75 percent", {}, 0}};
         constexpr Form kFuses[] = {{"Full", {}, 0}, {"75 percent", {}, 1}, {"50 percent", {}, 2}, {"25 percent", {}, 3}};
-        constexpr Form kHandoffs[] = {{"To you", {0.8f, 0.0f, -1.6f}, 0}, {"To your opponent", {-0.8f, 0.0f, 1.6f}, 0}};
+        constexpr Form kContacts[] = {{"Stronghold", {}, tones::Siege - tones::Contact}, {"Unit", {}, 0}};
         struct Forms
         {
             const Form *all = nullptr; // null: it has one form only
             int count = 0, first = 0;  // first: the one it is come to in
         };
-        constexpr Forms kOne, kThreeHeights = {kHeights, 3, 1}, kThreeDepths = {kDepths, 3, 1}, kTwoBends = {kBends, 2, 1}, kThreePostures = {kPostures, 3, 1}, kFourShares = {kShares, 4, 3}, kTwoChanges = {kChanges, 2, 0}, kFourFuses = {kFuses, 4, 0}, kTwoHandoffs = {kHandoffs, 2, 1};
+        constexpr Forms kOne, kThreeHeights = {kHeights, 3, 1}, kThreeDepths = {kDepths, 3, 1}, kTwoBends = {kBends, 2, 1}, kThreePostures = {kPostures, 3, 1}, kFourShares = {kShares, 4, 3}, kTwoChanges = {kChanges, 2, 0}, kFourFuses = {kFuses, 4, 0}, kTwoContacts = {kContacts, 2, 1};
         struct Lesson
         {
             const char *name;
@@ -209,8 +215,9 @@ namespace sc3a::menu
              "The lowest tick backwards: the fighter has left the reach of the other's grab, lying down."},
             {"Bomb Fuse", tones::Fuse, kFourFuses, 0.0f, settings::Bomb,
              "One dry tick of the bomb's fuse, as of a clock, in Blast Chase. In the mission it ticks from the side of the fighter who has the bomb, faster and brighter the less is left of the fuse."},
-            {"Bomb Handoff", tones::Handoff, kTwoHandoffs, 0.0f, settings::Bomb,
-             "Four quick notes: in Blast Chase, the bomb has changed hands. They run from the fighter who had it to the one who has it now. Here you are on the left."},
+            {"Contact", tones::Contact, kTwoContacts, 0.0f, settings::ContactAlert,
+             "Two quick strikes of steel, the second higher, on the map of Chronicles of the Sword: one of your units and an enemy unit have met, and BATTLE can be chosen in that unit's menu. "
+             "An octave lower, an enemy has begun to attack one of your strongholds."},
             {"Ring Edge", tones::RingEdge, kThreeDepths, 0.0f, settings::RingEdge,
              "Wind: an edge of the ring that can be fallen over is near. In a match it goes on for as long as it is, louder the closer it is, from the side it is on. "
              "It is higher when the edge is further into the screen than the fighter, and lower when nearer."},
@@ -255,6 +262,8 @@ namespace sc3a::menu
 
         std::string value(const Entry &e)
         {
+            if (e.option == settings::UnitSpeechDelay)
+                return std::to_string(settings::value(e.option)) + " milliseconds";
             if (settings::isNumber(e.option))
                 return settings::isVolume(e.option) ? std::to_string(settings::value(e.option)) : frames(settings::value(e.option));
             const bool on = settings::on(e.option);
@@ -317,7 +326,7 @@ namespace sc3a::menu
         }
         const Entry &e = entry();
         if (settings::isNumber(e.option))
-            settings::set(e.option, settings::value(e.option) + step); // kept within its range: the end is said again
+            settings::set(e.option, settings::value(e.option) + step * settings::step(e.option)); // kept within its range: the end is said again
         else
             settings::set(e.option, settings::on(e.option) ? 0 : 1);
         return value(e);
@@ -330,7 +339,7 @@ namespace sc3a::menu
             const Lesson &l = kLessons[g_row];
             const int volume = settings::value(l.volume); // off: to be heard here all the same
             const Form form = l.forms.all != nullptr ? l.forms.all[g_form] : Form{};
-            return {l.tone + form.more, {l.side + form.place.side, form.place.depth, form.place.moves}, volume != 0 ? volume : settings::kVolumeDefault};
+            return {l.tone + form.more, {l.side, form.place.depth}, volume != 0 ? volume : settings::kVolumeDefault};
         }
         const Option o = entry().option;
         if (!settings::isVolume(o) || o == settings::Ambience) // (the game's own: heard as it plays)
@@ -341,6 +350,8 @@ namespace sc3a::menu
             return {tones::TickStanding, {settings::on(settings::GrabView) ? 0.5f : -0.5f, 0.0f}, settings::value(o)}; // whose grab it is
         if (o == settings::Bomb)
             return {tones::Fuse, {}, settings::value(o)};
+        if (o == settings::ContactAlert)
+            return {tones::Contact, {}, settings::value(o)};
         // The player's from the left and the opponent's from the right, as a match begins for player 1.
         const bool attack = o == settings::MyAttacks || o == settings::OpponentAttacks;
         const bool posture = o == settings::MyPosture || o == settings::OpponentPosture;
@@ -365,7 +376,8 @@ namespace sc3a::menu
             return e.on;
         if (onOff(e.option) || e.option == settings::HealthReport)
             return e.off;
-        return "Press the context key, " + keyWords(keys::kContextButton) + ", to hear " + e.off;
+        const bool map = e.option == settings::Surroundings;
+        return (map ? "Press " + keyWords(keys::kPositionButton) : "Press the context key, " + keyWords(keys::kContextButton)) + ", to hear " + e.off;
     }
 
     std::string keysInWords()

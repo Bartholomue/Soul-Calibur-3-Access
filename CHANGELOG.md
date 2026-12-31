@@ -2,7 +2,7 @@
 
 Every substantive change and every bug fix of Soulcalibur III Access, newest first. The format follows Keep a
 Changelog. Versions are x.y.z (`dll/src/version.h`): the last number goes up with almost every release, the middle one
-only for a major change, and the first stays 0 until the menus are all read. Entries are written for players first: what is
+only for a major change. The first was 0 until 1.0.0. Entries are written for players first: what is
 read differently, what was wrong. The cause and the code that changed follow in a short second sentence where it helps
 the next person working on it.
 
@@ -10,6 +10,110 @@ Sections: In short (a few lines for players, which become the forum post), Added
 Unreleased; `tools/make_dist.sh` moves nothing by itself and refuses to build while Unreleased has entries.
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-31
+
+### In short
+- Blast Chase: the sound for the bomb changing hands is gone, as the blow that passes it on drowned it. The other side now ticks at once instead of after half a second.
+- Tales of Souls: a page of the story that comes up while the next fight is loading is read at once. Before, it could stand there for up to five seconds first.
+- Chronicles of the Sword: L3 and R3 on the map have a new share of the work. L3 (F) says what the cursor is on, where it is and what lies around it: "MEMORY: 18, 1. Up: enemy central stronghold." In MOVE you hear where the roads lead.
+- Chronicles of the Sword: R3 (G) now says how a unit or stronghold is doing, then which units of the other side are near it, with their distance: "Health 300/441. Enemy Cavalry 1, distance 10." On an enemy or its stronghold you hear your own units near it.
+- Chronicles of the Sword: in the stories, a speech is read a page at a time and no sentence twice, and whoever speaks again is named again.
+- Chronicles of the Sword, chronicle 8: the Halteese soldiers you have to save are no longer called enemies, and you hear when one is attacked, reached, rescued or defeated. Where they stand is told as the map opens, and in MOVE they are on L1 and R1.
+- Chronicles of the Sword: units of one kind have a number, "enemy Infantry 2", so you know which one you are targeting. It stays theirs when others fall.
+- Chronicles of the Sword: the map no longer falls silent after a battle when every enemy left is attacking.
+- Chronicles of the Sword: the enemy's main stronghold, once you have taken it, goes by its place ("your east stronghold"), so "your main stronghold" is always the one you must not lose.
+- Chronicles of the Sword: a new option, Unit Speech Delay on the Verbosity page, stops time for up to 5 seconds when L1 or R1 takes you to a unit, so that you can hear about it. Off at first.
+- Chronicles of the Sword: warnings no longer cut off what is being read. Everything on the map is read in the order it comes.
+- Chronicles of the Sword: moving over several empty places of the briefing's units says "NO DATA" for each, and going round from the first place to the last no longer says another unit's name first.
+- Chronicles of the Sword: when a battle opens with a voiced scene (chronicle 10), you hear who you are fighting, and nothing of the stories is left out or read half.
+- Chronicles of the Sword: when a chronicle is won and units have joined you, the result's other page (L1 or R1) reads who they are, with level and weapon. Before, only its heading was read.
+- Chronicles of the Sword: in MOVE, "Through" names every enemy stronghold on the way, not the first three.
+- Chronicles of the Sword: before a battle, both fighters are read whole, also when they have the same job, weapon type or side. The names of your fallen units are no longer repeated after each battle.
+- Chronicles of the Sword: where two strongholds would have the same name (chronicle 12), they have a number: "enemy middle west 1", "enemy middle west 2".
+- Chronicles of the Sword: an enemy that rides through a stronghold of its own on its way is warned of once, not twice; and a unit's menu opened right after L1 or R1 still begins with the unit's name.
+- Chronicles of the Sword: in MOVE, L1, R1, L2 and R2 no longer leave out what is too far for one move. You hear that it is, and which stronghold to go to first. In chronicle 12 they could say "Nothing of the enemy's to go to." with the enemy's main stronghold still standing.
+- Chronicles of the Sword: a new sound, two quick strikes of steel, tells at once when one of your units and an enemy unit meet and you can choose BATTLE, over whatever is being said. The same an octave lower tells that an enemy begins to attack one of your strongholds. Contact Alert, on the Sound Effects page, sets its volume.
+- Chronicles of the Sword: a save state loaded while the map is open (F7) no longer reads out units as defeated and strongholds as lost.
+- Chronicles of the Sword, chronicle 15: choosing the starting places no longer adds a stray "1".
+- Chronicles of the Sword: a battle under COIN COLLECTOR (chronicle 17) now says so as it starts, and how many coins you ended with after it: "Coins: 76." Before, bare numbers were read out all through the fight.
+- Chronicles of the Sword: when an enemy attacks one of your units that is besieging a stronghold, you now hear which: "MEMORY meets enemy Infantry 1." Before, only the sound told. With several enemies on one unit, the one named is the one you will fight first.
+- Chronicles of the Sword, chronicle 20: its map has no strongholds, and nothing said where anything is. Starting places, orders, arrivals, units and L3 now tell it by the part of the map and its forks: "HERO: 1, at the south end of the road."
+- Chronicles of the Sword: when a place is too far for one move, you also hear the coordinates of a fork to stop at, where that brings you closer than your own stronghold: "go to your left central stronghold first, or closer, to the fork at 53, 46." L3 in MOVE says where the cursor is.
+- Chronicles of the Sword: "K.O.!!" is no longer left out in the second battle of a row, or after loading a save state in a fight.
+- Chronicles of the Sword: a unit's menu opened quickly after another's says "Unit Menu. MOVE" again. Before, you heard only the unit, not which row you were on.
+- START pressed just as a fight begins reads "1P PAUSE" at once, without "FIGHT!!" as its title.
+- Tested with Soulcalibur III Recomp 0.9.3, the latest. 0.9.0 still works.
+
+### Added
+- **Contact Alert** (Sound Effects, 0 to 15, 12 at first; the user, 2026-12-28), and a row in Learn Sounds: on Chronicles of the Sword's map, two strikes of steel in the frame one of our units and an enemy unit meet, when BATTLE can be chosen. No words with it; "MEMORY meets enemy Infantry 3." still comes in its turn. An octave lower as an enemy begins to attack a stronghold of ours (the user, 2026-12-30), once for an attack, before "Your main stronghold is under attack." Nothing for our own attacks on strongholds, nor for soldiers to be rescued.
+  (`chronicles::contact()`, `cues.cpp`, `tones::Contact`, `tones::Siege`.) In Learn Sounds, Left and Right go between the two.
+- **Unit Speech Delay** (Verbosity; the user, 2026-12-27): 0 to 5000 milliseconds in steps of 250, 0 (off) at first. On Chronicles of the Sword's running map, L1 or R1 holds time that long, each press anew. Any other button of the game ends it and still does its own work; L3 and R3 can be used meanwhile.
+  It is the game's own hold, the one of START's FIELD MAP (`chronicles::hold()`, `keys::hold()`).
+
+### Changed
+- **Chronicles of the Sword: L3 and R3 on the map shared out anew** (the user, 2026-12-28). What is nearest in the four directions, and in MOVE where the roads lead, went from the context key to L3, behind the name and the coordinates. The context key says the condition (health and what a unit is at; durability and how many are inside),
+  then the units of the other side within 15 along the road, the range of the warnings. Map Surroundings' explanation names L3 now. (`position()`, `condition()`, `readSpot()`, `healthOf()`.)
+- **Chronicles of the Sword: units of one kind are told apart by a number,** "enemy Infantry 1", "Halteese Knight 2", in MOVE, the warnings, the battles' news and what is around. It stays theirs for the whole chronicle; the only one of its kind has none. With the cursor on one: "Enemy Knight 2, NOTUS. Level 22. Health...", before "Enemy, NOTUS. Level 22, Knight. Health...". The number in "MEMORY meets enemy Infantry 3." is that of the one you will fight, also when several stand together. (`kindOf()`, `withSide()`, `facing()`; `tests/explore/chronicle_enemies.txt`.)
+- **Chronicles of the Sword: warnings wait their turn** ("Enemy Infantry close to MEMORY."; the user, 2026-12-27). A new one cut off all that was waiting, "Your main stronghold is under attack." too, which was then never heard.
+- **Blast Chase's ticks go over to the other side in the moment the bomb changes hands,** not half a second later.
+- **Chronicles of the Sword: L3 (F on the keyboard) says what is there before the coordinates:** the unit ("MEMORY: 18, 1.", "Enemy Knight 2, NOTUS: 39, 37."), the stronghold ("Your main stronghold: 26, 3."), or "Road". In MOVE it is what stands where the route ends. Off the roads, the numbers alone. (`chronicles::position()`.)
+- **For recomp 0.9.3, the latest:** every route played on it, and on 0.9.1 and 0.9.2, says the same as on 0.9.0, which stays the oldest Access takes (`BUILDING.md`, "Recomp versions").
+- **Chronicles of the Sword: strongholds that would have the same name have a number** (the user, 2026-12-28), from left to right, or downwards: chronicle 12 has four in the west and four in the south, and two of each were "middle". All others keep their names. (`placeNumbers()`.)
+
+- **Chronicles of the Sword: soldiers to be rescued are listed as the map opens, and are on L1 and R1 in MOVE,** with your own units and strongholds: "Halteese Knight: 1 south-west, 2 west. Halteese Infantry: 1 north, 2 central, 3 south.", between your strongholds and the enemy's. L2 and R2 have the enemy's things alone. (`toRescue()`, `targets()`.)
+- **Chronicles of the Sword: "Too far for one move" can name a point of the road to stop at** (the user, 2026-12-30), by the coordinates L3 says: beside the stronghold of yours when it is closer to where you are going, alone on a map without strongholds (chronicle 20: "go to the fork at 18, 63 first"). Not when an enemy stronghold has to fall on the way. (`stopOnRoad()`; `tests/explore/chronicle20_trip.txt`.)
+- For developers: chronicles 16 to 20 of Chronicles of the Sword explored, 16 and 19 without a fault, 17 and 20 with one, 18 with two, below (`tests/explore/chronicle16_map.txt`, `chronicle16_meet.txt`, and the same for 17 to 20; what is in them: `GAME.md`).
+
+### Fixed
+- **Tales of Souls: a story page was read up to five seconds late** when the game was loading the next fight behind it: "NOW LOADING", which pulses at the bottom, passed for a fade to be waited out. Now some 20 frames after its text is there, like the other pages. While the game still loads, the page ends with "NOW LOADING", as it did before on most of them. (`noteAlphas()`; route `branch`.)
+- **"K.O.!!" was left out when it was the last heading said** (a player's logs, 11 of 16): in the second battle at a stronghold when nothing was read between the two, and after a save state loaded in the fight. The same line twice in a row isn't said, and the announcer's words between them didn't count. A round announced now makes the next heading news,
+  and so does a save state, on any screen. (`shouts()`, `g_lastFirst`; `tests/explore/chronicle15_rounds.txt`.)
+- **Chronicles of the Sword: the Unit Menu, closed and within half a second opened on another unit, said only the unit,** not "Unit Menu. MOVE", nor "Move unit." on coming back to that row: the closed menu was waited for as if its heading were fading in, and its words were kept as flashing ones. A menu of the map that closes now counts at once (not the stories' pages, which have such a blank moment too). A unit's name that the menu cuts off
+  in its first third of a second follows behind the row. (`frameEnd()`, `keepFlashing()`, `chronicles::map()`; `tests/explore/chronicle20_menu.txt`.)
+- **Chronicles of the Sword: no place was said on a map without strongholds** (chronicle 20; the user, 2026-12-30): "HERO: 1", "EURYDICE sets out.", nothing behind a unit's distance in MOVE, and L3 there without the roads, as every place was told by the strongholds near it. Now "1, at the south end of the road", "At a fork in the center.", "In the west.",
+  and L3 in MOVE says what each road comes to: "Up to enemy Knight 6, down to enemy Knight 9". The map opens with "No strongholds." (`wherePoint()`, `partOf()`, `landmark()`, `nextOn()`, `overview()`.)
+- **Chronicles of the Sword: nothing said who attacks a unit of ours that is besieging a stronghold** (chronicle 18): Contact Alert rang and BATTLE could be chosen, but "MEMORY meets enemy Infantry 1." never came, as the unit's state doesn't change, and standing close to the stronghold it was still "Attacking". (`attacked()`, `map()`.)
+- **Chronicles of the Sword: of two enemies facing one unit, the wrong one could be named:** the first in the game's table, where the game has the unit fight the one it faces itself. (`facing()`.)
+- **Chronicles of the Sword: "0", "116", "113", "107"... all through a battle under COIN COLLECTOR** (chronicle 17, "left south"): the count beside the picture of a coin, which goes up with each hit you land and down with each you take. Now "COIN COLLECTOR." behind "FIGHT!!", as for the other missions the picture shows, and "Coins: 76." once behind "BATTLE RESULT", when the count has stopped. (`endText()`, `coins()`, `battleMission()`.)
+- **Chronicles of the Sword: a lone "1" after "HERO: 1, near your main stronghold..."** at chronicle 15's starting places: that map has the number a pixel further left (x 339) than the rule for them looked (over 340; now over 300). (`arrange()`.)
+- **Chronicles of the Sword: "HERO is defeated. ABELIA is defeated. ... The left central stronghold is lost."** when a save state was loaded with the map open (the user's log of 2026-12-28): what differed between the two moments passed for news. A jump of the game's frame number now tells of the state, and the map is taken as it is found (`chronicles::loaded()`). Nor does Contact Alert sound for units or a siege that the state already has: it was asked before the jump was seen (`screen::frameBegins()`).
+- **Chronicles of the Sword: "Enemy Cavalry 3 close to RIESE." twice within a second,** when the enemy rode through a stronghold of its own on the way (chronicle 12): being inside one ended the warning. Now only staying there does (`warn()`).
+- **Chronicles of the Sword: "Level 23, Bandit..." without whose it is,** when Cross followed L1 or R1 so fast that the unit's name hadn't been said (the user's log of 2026-12-28): now "GIRARDOT. Level 23, Bandit..." (`map()`, `listed`).
+- **"FIGHT!! CLOSE", then "1P PAUSE. CLOSE"** when START was pressed with "FIGHT!!" still on the screen (the same log): the announcer's words are no title of the pause menu (`build()`).
+- **Chronicles of the Sword: who has joined you was never said.** On CHRONICLE RESULT's other page the units' rows stand in the menu's columns, and passed for rows of the menu that aren't selected. Now "Units That Have Joined You: ABELIA, level 21, Sword & Shield." (`joinedUnits()`). The page that announces it, two seconds before, was cut off by the heading after a tenth of a second: it waits for it now. Button Help says "L1 or R1: Units That Have Joined You" where the screen shows the two buttons, which is only when somebody has.
+- **Chronicles of the Sword: "Through" left out the fourth stronghold on the way** and any after it (chronicle 11), though the unit has to take them all first (`through()`).
+- **Chronicles of the Sword: the page about the second fighter before a battle lacked what the first one's had too:** "DALKIA LUPI LEVEL: 40 Weapon: Blazecleaver", without "JOB: KNIGHT" and "Discipline: Lance", or without the side when both had the same. Each page is now read whole, also after a save state loaded just before it (`fighterPage()`).
+- **Chronicles of the Sword: the names of your fallen units were said again after each battle and speech,** "HERO GIRARDOT ABELIA": the game lists them in the corner of the map with an empty bar. "ABELIA is retreating." has said it (`arrange()`).
+- **A speech came before its speaker's name** when both were drawn at once ("...pass... AEGE"): the box at the top has the name under the words.
+- **"HEALDO"** is now "HEAL-DO": the dot in the name was dropped (`clean()`).
+- **Chronicles of the Sword: nobody said whom a battle was against when it opens with a voiced scene** instead of the versus screen (chronicle 10). The name at the bottom of the screen now follows "BATTLE 1", and "FIGHT!!" waits for it (`shouts()`, `chronicles::ours()`).
+- **A sentence of the narrator's was left out when the page before had it too:** chronicle 10's introduction ended with "once." instead of its first sentence. Lines there now count by their place as well (`narrated()`).
+- **Chronicles of the Sword: "Nothing of the enemy's to go to." with the enemy's main stronghold still standing** (chronicle 12; the user's report, 2026-12-28). The game takes at most 63 points of the road in one move, and L1, R1, L2 and R2 left out everything further away without a word, strongholds of yours too.
+  Now: "Enemy main stronghold. Distance 145. Too far for one move: go to your left central stronghold first." The cursor goes back to the unit, so that Cross orders nothing. The stop is on the shortest way in moves the game allows, by your own strongholds; the enemy's only when there is no other way (`firstStop()`, `waysFrom()`; `tests/explore/chronicle12_far.txt`).
+- **A speech of only "!!" was left out,** so that the speaker seemed to say nothing (chronicle 10). It is sent to the screen reader as "..." is (`silence()`); "?" in a later chronicle too.
+- **"*G" was read before "*Gasp*"** (chronicle 10): a first letter behind any sign now waits for the next ones, as behind dots (`holdTyping()`).
+- **Chronicles of the Sword: only the first of several "NO DATA" was said** in the briefing's units (the user's report, 2026-12-27): a row with the same words passed for the same row. The game's own number of the row now tells them apart (`movedOn()`).
+- **Chronicles of the Sword: a wrong name first when the briefing's units went round,** "XIAOXIN", then "NO DATA" (the user's report, 2026-12-27): for 3 frames the game still draws the page it has left. The list's words now wait for the new page (`Screen::stale`).
+- **Chronicles of the Sword: the map went silent after a battle when all the enemies left were attacking** (chronicle 9, at our main stronghold): no unit's name, nothing in MOVE, neither L3 nor the context key. What we took for the map's clock only counts while an enemy is free to move; time is now told by the game's own flag (`timeRuns()`, `g_ran`).
+- **Chronicles of the Sword: two "your main stronghold"** once the enemy's was taken and the chronicle went on (chronicle 9), so that "Your main stronghold is under attack." could be either. The taken one is "your east stronghold" now, by its place (`Base::main`); the README says so.
+- **Chronicles of the Sword: an enemy attacking a stronghold in a crowd was only "near" it**, as it stands further off: now by the game's own word for what it attacks (`attacked()`).
+- **A line in the middle of a speech was read first, as a heading:** "Am I not strong enough to beat." and then "Damn it! Why?! MEMORY?!" (Luna, chronicle 9). It came of a line that begins with your character's name (`spokenLine()`).
+- **Chronicles of the Sword: soldiers to be rescued were called enemies** (chronicle 8, lost with 3 Halteese soldiers), "MEMORY meets enemy Infantry." as one was saved and "Enemy Infantry is defeated." after it. Now "Halteese Infantry", with "is under attack" and where, "MEMORY reaches Halteese Infantry.", "is rescued." or "is defeated."; no warning is given of them. The game marks them itself (`Unit::rescue`, `GAME.md`).
+- **Someone the story doesn't name yet, "????" on the screen, wasn't announced,** so that Aurelia seemed to answer herself: now "Unknown".
+- **A page of a story that shows only "..." was left out,** and the game seemed to have stopped until Cross was pressed (chronicle 8, after "Shall we just leave this place to them?"). Now "..." is sent to the screen reader as it is; whether it is heard is up to its punctuation settings (`silence()`).
+- **Half a line read before the speech it belongs to,** "There's something stran.", when Cross completed it while it was typed: the game marks the box finished a frame before it draws the rest (`holdTyping()`).
+- **A unit's name was said by itself, and L3 did nothing for a while, after the cursor was nudged on a unit a few times:** its panel closes and opens each time, and the name passed for flashing text (`keepFlashing()`; `tests/explore/chronicle_nudge.txt`).
+- **Chronicles of the Sword's stories: the last sentence of a speech was read twice** (chronicle 7: "How can he let Abelia take all the credit?"), and its second page was told before it was shown. Pages are now one at a time in the box at the bottom too, as at the top (`readStoryBoxes()`).
+- **A speech that begins with dots was announced as "...T."** and cut the speaker's name (`holdTyping()`).
+- **A character who spoke again within ten seconds wasn't named** (`speaker()`).
+- **The briefing's Unit Menu, opened a third time, read "EQUIP CREATION UNIT TYPE ERASE CLOSE" as well:** the list behind it, gone and back twice, passed for flashing text (`keepFlashing()`).
+- **"Enemy, . Level 1, HALTEESE...", a unit without a name,** on a stronghold that has units in it (`map()`).
+
+- For developers: an audit of the whole project (`AUDIT-2026-12-30.md`). The sound of a stronghold attacked could have come again in the last frames of the map, when its clock begins anew while an attack goes on: seen in a unit test, never in the game (`anotherAttack()`). The fight's phase and the rules in force are each read in one place (`fightPhase()`, `fight::inForce()`).
+
+### Removed
+- **Blast Chase's handoff sound,** and Bomb Handoff on Learn Sounds: it always came in the same moment as the blow that passes the bomb on, and couldn't be heard over it, even as three clear notes twice as loud.
 
 ## [0.9.17] - 2026-12-25
 

@@ -61,7 +61,7 @@ namespace
         return slash == std::wstring::npos ? std::string() : sc3a::utf8(path.substr(0, slash + 1));
     }
 
-    // The addresses, from the recomp's sc3_addresses.txt (0.9.0; the same since 0.3.0), by the program the disc starts.
+    // The addresses, from the recomp's sc3_addresses.txt (0.9.3; the same since 0.3.0), by the program the disc starts.
     // The interface doesn't tell them.
     bool describeDisc(const sc3_host &host)
     {
@@ -164,6 +164,7 @@ namespace
         {
             if (g_testing)
                 sc3a::testing::frame();
+            sc3a::screen::frameBegins(e.a[0]);
             sc3a::ambience::frame(sc3a::settings::value(sc3a::settings::Ambience));
             sc3a::cues::frame(e.a[1]);
             if (sc3a::guest::usaDisc())

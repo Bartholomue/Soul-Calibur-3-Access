@@ -45,38 +45,68 @@ namespace sc3a::chronicles
     // page slides in: empty until the numbers have stood still for a moment. fresh: the page has just come, with the numbers from before the battle.
     std::string battleResult(std::vector<Text> &texts, bool fresh);
 
+    // Whether a unit of the player's in this sortie has this name (the roster alone has people who are the enemy's too, LUNA).
+    bool ours(const std::string &name);
+
     struct Say
     {
         std::string text;
         bool interrupt = false;
-        bool urgent = false; // an enemy that comes close: what is said next waits for it
+        bool urgent = false; // an enemy that comes close: a press doesn't cut it off, nor what is said next
     };
     // Once a frame, on the field map: what to say of it now. quiet: nothing else is on the screen (no story, menu, message).
-    // lookAround: what surroundings() gives is said by itself too, when the cursor stops (outside MOVE, on nothing).
-    void map(const Page &page, bool quiet, bool lookAround, uint32_t frame, std::vector<Say> &say);
+    // listed: the panel's unit is a row of the menu that is open (a stronghold's, of who is in it), which says its name.
+    // lookAround: what is around, as position() has it, is said by itself too, when the cursor stops.
+    void map(const Page &page, bool quiet, bool listed, bool lookAround, uint32_t frame, std::vector<Say> &say);
 
     // In a battle of a chronicle, the mission it is fought under, when the picture shows it ("POISON": the fighters are in green flames), else "".
     std::string battleMission();
 
-    // For the context key, with nothing open over the map: what is nearest to the cursor in the four directions, but for what it
-    // is on; in MOVE, where the roads lead from the route's end. "" without a map that is the player's.
-    std::string surroundings();
+    // Once a frame, in every scene: what has just begun on the map (docs/GAME.md, "Who faces whom"). Not for the enemy's strongholds, nor for a soldier to be
+    // rescued; nor what went on already as the map came.
+    struct Contact
+    {
+        bool units = false; // one of our units and an enemy unit have met, so that BATTLE can be chosen for ours
+        bool siege = false; // the enemy has begun to attack a stronghold of ours
+    };
+    Contact contact();
 
-    // Where the cursor is on the map, for L3: "12, 40" is 12 to the east and 40 to the north of the south-west corner of the roads, in the
+    // Whether there is a map that is the player's: L3 and R3 have something to say there.
+    bool onMap();
+
+    // Where the cursor is on the map, for L3, behind what is there: "MEMORY: 12, 40.", "Enemy central stronghold: ...", "Road: ...", or the
+    // numbers alone off the roads. Then what is nearest in the four directions, but for what it is on; in MOVE, where the roads lead. "12, 40" is 12 to the east and 40 to the north of the south-west corner of the roads, in the
     // measure that distances are said in. Of the unit or stronghold it is on, if any; in MOVE, of the route's end. "" without a map that is the player's.
     std::string position(const Page &page);
 
-    // For the tests: the same from the corner (the least x, the greatest z) and the place.
+    // For the context key, R3, with nothing open over the map: how what is there is, "Health 300/424. Facing enemy Infantry 2.", "Durability 100/100. Empty.", then
+    // the units of the other side as near as the warnings call close, with their distance, or that there are none. On an empty spot the enemy's.
+    std::string condition(const Page &page);
+
+    // For the tests: the numbers of position() from the corner (the least x, the greatest z) and the place.
     std::string coordinates(float west, float south, float x, float z);
+
+    // For the tests: how far a place is from the line between a and b.
+    float fromLine(float x, float z, float ax, float az, float bx, float bz);
 
     // The next map() reads what the cursor is on as if the player had just come to the map (our settings menu has closed).
     void arrive();
 
+    // A save state was loaded: all that is known of the map is of another moment, and what differs now is no news.
+    void loaded();
+
     // Whether time passes on the field map, now: not before the chronicle starts, nor under a menu or a message. Once a frame.
     bool timeRuns();
 
+    // Once a frame, after timeRuns(); here: in Chronicles' scene. Unit Speech Delay: L1 or R1 pressed while time runs holds the map for so many frames, each press anew, by
+    // the game's own way of holding it for FIELD MAP; letGo ends it, as does the game when something happens. True while it is held, and until time runs again.
+    bool hold(bool here, uint32_t frames, bool letGo);
+
     // For the tests: one point of the compass for each stronghold ("north-east", "upper east"), from where they are.
-    std::vector<std::string> placeNames(const std::vector<std::pair<float, float>> &at);
+    // `among`: places that span the map, when it isn't these alone.
+    std::vector<std::string> placeNames(const std::vector<std::pair<float, float>> &at, const std::vector<std::pair<float, float>> &among = {});
+    // Behind those names, " 1", " 2" where two are still the same (the user, 2026-12-28): from left to right or downwards, the main ones last. Else "".
+    std::vector<std::string> placeNumbers(const std::vector<std::string> &names, const std::vector<std::pair<float, float>> &at, const std::vector<bool> &main);
 
     // UNIT TYPE's help, "Field Map: Move B Attack S Defend B Attack Stronghold B", with a pause after each grade, for the context key:
     // "Move: B. Attack: S. Defend: B. Attack Stronghold: B." "" for any other text.

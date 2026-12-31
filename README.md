@@ -121,27 +121,50 @@ choose where each unit starts: Left and Right change the place. On the map:
   that come into view ("blank" is an empty row), and Cross goes on;
 - the arrows or the left stick move the cursor. A unit or a stronghold under it is read: whose it is, its details, and
   where it is. Strongholds have no names in the game, so they are called by where they lie: "enemy north-west
-  stronghold". G or R3 tells what is nearest up, right, down and left;
-- F or L3 tells where the cursor is, as two numbers: "18, 1" is 18 to the east and 1 to the north, counted from the south-west
-  corner of the roads, in the same measure as distances. On a unit or a stronghold it is where that is, and in MOVE where the
-  route ends. Like the context key it acts when you let go, and held for 60 frames (a second) it is sent to the game;
+  stronghold";
+- F or L3 tells what the cursor is on (a unit, a stronghold or "Road"), where that is, and what is nearest up, right, down and
+  left. The place is two numbers: "MEMORY: 18, 1." is 18 to the east and 1 to the north, counted from the south-west corner of
+  the roads, in the same measure as distances. Off the roads you hear the numbers alone. In MOVE it is where the route ends, and
+  where the roads lead from there. Like the context key it acts when you let go, and held for 60 frames (a second) it is sent
+  to the game;
+- G or R3 tells the condition of what the cursor is on: "Health 300/441. Facing enemy Infantry 2.", or "Durability 100/100.
+  Empty." Then come the units of the other side near it: "Enemy Cavalry 1, distance 10." On something of the enemy's you hear
+  your own units near it. On an empty road, or where a route ends in MOVE, you hear the enemies near that place. Near is 15 or less
+  along the road, as in the warnings. Enemies inside a stronghold are not named;
 - L1 and R1 jump from one of your units to the next. Cross opens its menu;
 - MOVE lets you choose where a unit goes. Hold a direction to follow a road: each stronghold you come to is read, and when you
-  stop, what is there. G or R3 tells where the roads lead from there. Cross sends the unit to that place;
+  stop, what is there. F or L3 tells where the roads lead from there. Cross sends the unit to that place;
 - to hear what is around, or where the roads lead, each time you stop, without a key, set Map Surroundings to Automatic in the settings;
 - in MOVE, L1 and R1 also put the cursor on one of your own units or strongholds, the nearest first, and L2 and R2 on one of the
   enemy's. You hear which it is, its distance, and where a unit is or how strong a stronghold is. The distance is how long the road
   to it is for the unit you are moving: a whole map is some 45 wide and 65 high. Nothing is ordered until you press Cross, and Triangle goes back. Time stands still meanwhile. Enemies
   inside a stronghold are not among the units: the stronghold tells how many it holds;
+- on a large map a place can be too far for one move, as the game limits how long a route may be. You hear so, and which stronghold
+  to go to first: "Too far for one move: go to your left central stronghold first." Where a fork of the road brings you closer, you hear
+  its coordinates too: "or closer, to the fork at 53, 46." L3 (F) says where the cursor is as you steer there. The cursor is first back on your unit;
+- units of the same kind have a number, "enemy Infantry 2", so that you know which one you are targeting. It stays theirs when others
+  fall. A number you never hear may be a unit inside a stronghold. Strongholds have one only where two would have the same
+  name: "enemy middle west 1", "enemy middle west 2";
+- soldiers you have to save (chronicle 8) are called by their army, "Halteese Infantry 1". You hear when one is attacked and where,
+  when a unit of yours reaches it, and whether it is rescued or defeated. As the map opens you
+  hear where they stand, after your strongholds. In MOVE they are on L1 and R1, with your own;
 - some strongholds have a mission, a condition their battles are fought under, such as "POISON". It is read with the stronghold,
-  on the map and in MOVE, and as a battle there begins, when the game shows it on the fighters (flames, ice, lightning);
+  on the map and in MOVE, and as a battle there begins, when the game shows it on the fighters (flames, ice, lightning).
+  Under COIN COLLECTOR each hit knocks out coins: how many you ended with is read after the battle;
 - time goes on while you look around. START stops it, and FIELD MAP in its menu lets you look at the map with time
-  stopped. MISSION reads what to do to win;
+  stopped. MISSION reads what to do to win. Time can also stop for a moment each time L1 or R1 takes you to a unit: Unit Speech
+  Delay, on the Verbosity page of the settings;
 - you are warned when an enemy unit on the move comes close to one of your units or strongholds, a few seconds before it attacks:
-  "Enemy Infantry close to your north stronghold. Distance 15.";
+  "Enemy Infantry close to your north stronghold. Distance 15." Warnings and events are read in the order they come;
+- "your main stronghold" is always the one you must not lose. The enemy's, once you have taken it, is called by its place,
+  "your east stronghold";
+- when a chronicle is won and units have joined you, L1 or R1 on CHRONICLE RESULT turns to a page with who they are, and back;
 - you hear when a unit sets out, arrives or meets an enemy, and when a stronghold is attacked, lost or won. After a
   message such as "Allied stronghold has fallen!" the game waits for Cross;
-- a unit facing an enemy has BATTLE in its menu: you then fight yourself. Otherwise they fight on their own.
+- a unit facing an enemy has BATTLE in its menu: you then fight yourself. Otherwise they fight on their own. Two quick strikes
+  of steel, the second higher, tell at once when they meet, over whatever is being said (Contact Alert, on the Sound Effects
+  page). The same sound an octave lower tells that an enemy begins to attack one of your strongholds, once for each
+  attack. Your own attacks on strongholds make no sound.
 
 In Practice's Glossary, a term is read whole when you open it. Up and Down scroll it and read the line that comes into view; L1 and
 R1 go to the next term, or to the next kind of term in the list.
@@ -177,8 +200,8 @@ fighter starts a round with 240, unless a handicap or a mode changes it. Health 
 
 With the health, two notes tell where that fighter is (see "The sounds of a fight").
 
-The context key reads all there is to say about the character, costume, weapon, stage or item you are on, and what is around you on the
-map of Chronicles of the Sword, a unit type's grades in its briefing, what a color is on in Standard Character Color Edit, or the picture of the Art Gallery you are on. Press it again to
+The context key reads all there is to say about the character, costume, weapon, stage or item you are on, how a unit or
+stronghold is doing and which opponents are near it on the map of Chronicles of the Sword, a unit type's grades in its briefing, what a color is on in Standard Character Color Edit, or the picture of the Art Gallery you are on. Press it again to
 start over. It says nothing where there is nothing to describe. When two players choose at the same time, each one's
 R3 describes their own choice.
 
@@ -199,6 +222,10 @@ Tab) closes them, and so does any other button of the game (START, L2, R2, L3), 
 
   Quick Time Handicap, from 0 to 8 frames, 0 at first: how long before the buttons of a quick-time event appear they are read.
   More gives you more time to react; 0 reads them as they appear, as a sighted player sees them;
+
+  Unit Speech Delay, from 0 to 5000 milliseconds in steps of 250, 0 (off) at first: how long time stands still on the map of
+  Chronicles of the Sword when L1 or R1 takes you to one of your units, so that you can hear about it. Each press of L1 or R1
+  starts it anew. Any other button of the game ends it, and does what it always does. It is a handicap override;
 - Sound Effects: UI Sounds. On, this menu makes the sounds of the game's own Options menu, as loud as SE VOLUME is in the
   game's Sound Settings. Off, it makes none;
 
@@ -224,9 +251,13 @@ Tab) closes them, and so does any other button of the game (START, L2, R2, L3), 
   reach of theirs;
 
   Bomb Cues, 0 to 15 and 12 at first: how loud the bomb of Soul Arena's Blast Chase is;
-- Learn Sounds: each of the sounds of a fight, to get to know them. Up and Down play each as you come to it, in its middle form if
+
+  Contact Alert, 0 to 15 and 12 at first: how loud the sounds of units that meet, and of an enemy that
+  begins to attack your stronghold, in Chronicles of the Sword are;
+- Learn Sounds: each of our sounds, to get to know them. Up and Down play each as you come to it, in its middle form if
   it has several. Left and Right go round its forms (an attack low, mid or high; a fighter nearer or further into the screen;
-  health at 5, 25, 50 or 75 percent; crouching or standing up; how much of a fuse is left) and play each. Cross, Square, Circle and Triangle play the sound again without speech.
+  health at 5, 25, 50 or 75 percent; crouching or standing up; how much of a fuse is left;
+  units that meet or a stronghold attacked) and play each. Cross, Square, Circle and Triangle play the sound again without speech.
   The context key explains it. Nothing is changed here;
 - Advanced: Automatically update game engine. On, Play SC3 Access.exe looks for a newer Soulcalibur III Recomp each time you start it,
   and asks before it updates. Off, it doesn't look. Automatically update Access: the same for a newer Soulcalibur III Access.
@@ -287,8 +318,8 @@ may miss there. With Grab View on Opponent it tells instead when you come within
 side.
 
 The bomb (Bomb Cues), in Blast Chase, Mission 04 of Soul Arena: a dry tick, as of a clock, comes from the side of the fighter who has the bomb, and
-follows them. It ticks faster and brighter as the fuse burns down. Hit your opponent to pass the bomb on: when it changes hands, four quick notes run
-from the one fighter to the other. Passed on, it has its whole fuse again. The health bells are silent there, as the fuse is the health.
+follows them. It ticks faster and brighter as the fuse burns down. Hit your opponent to pass the bomb on: when it changes hands, the ticks go over
+to the other side at once. Passed on, it has its whole fuse again. The health bells are silent there, as the fuse is the health.
 
 ## The recomp's own keys
 
@@ -321,7 +352,7 @@ The folder SC3Access\Log has two new files each time you play. Their names end w
   pressed. It also has the version of the recomp, and when the game's window came to the front
 
 Send the two of the time the problem happened. None is ever deleted: delete old ones whenever you like. Both name the version of Soulcalibur III Access (you also hear it as the game starts:
-"Soulcalibur III Access 0.9.17"). Please send these files, and say the version, with a bug report. What each version changed is
+"Soulcalibur III Access 1.0.0"). Please send these files, and say the version, with a bug report. What each version changed is
 in [the changelog](CHANGELOG.md). Problems with the game itself (graphics, sound, crashes that also happen without
 Soulcalibur III Access) belong to Soulcalibur III Recomp's own GitHub page.
 

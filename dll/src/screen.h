@@ -7,6 +7,8 @@
 
 namespace sc3a::screen
 {
+    // The game's frame number, before anything looks at the frame, the sounds too (Contact Alert): whether a save state was loaded.
+    void frameBegins(uint32_t frame);
     // Every event of the game (plugin.cpp), on its thread.
     void event(const Sc3aEvent &e);
 }
