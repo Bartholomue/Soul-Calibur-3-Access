@@ -32,48 +32,53 @@ namespace sc3a::ambience
                     return true;
             return false;
         }
+
+        void correct(int volume, bool newFrame)
+        {
+            static float right = 0.0f, last = -1.0f; // what the volume is without us; what we wrote (below 0: nothing)
+            static bool known = false;
+            static int still = 0; // frames that a volume only we set has been there, which we didn't
+            if (!guest::usaDisc())
+                return;
+            const float found = guest::f32(kVolume);
+            const uint32_t task = guest::u32(kTask);
+            // The game fades it by its own hand too, as the stage select closes, and passes 0.225, ours at 3: a small step from where it was is the game's.
+            const bool fading = task != 0 || guest::u8(kState) == kFading, step = right > 0.06f && right < kLoudest - 0.01f && std::fabs(found - right) < 0.05f,
+                       strange = !fading && found != last && !step && ours(found);
+            still = strange ? still + (newFrame ? 1 : 0) : 0;
+            if (!fading && volume == settings::kVolumeDefault && last < 0.0f && still < kSure)
+                return; // the game's own, whatever it is
+            // Where a fade should be by now is worked out: each adds its steps to the volume it finds, which we have changed.
+            if (task != 0)
+            {
+                const int frames = guest::read<int32_t>(task + kFrames), left = std::max(0, frames - guest::read<int32_t>(task + kDone));
+                right = kLoudest * (guest::f32(task + kTo) - guest::f32(task + kBy) * static_cast<float>(left));
+                known = frames >= 0 && frames <= 3600 && left <= frames;
+            }
+            else if (fading)
+            {
+                const int left = guest::read<int32_t>(kLeft);
+                right = guest::f32(kTarget) - guest::f32(kStep) * static_cast<float>(left);
+                known = left >= 0 && left <= 3600;
+            }
+            else if (strange)
+            {
+                if (still < kSure) // (a fade that was broken off can leave one too)
+                    return;
+                right = kLoudest, known = true;
+            }
+            else if (found != last)
+                right = found, known = true;
+            if (!known || !std::isfinite(right) || (fading && volume == settings::kVolumeDefault && last < 0.0f))
+                return;
+            right = std::clamp(right, 0.0f, kLoudest);
+            const float wanted = at(right, volume);
+            if (std::fabs(found - wanted) > 1e-7f)
+                guest::write(kVolume, wanted);
+            last = volume == settings::kVolumeDefault ? -1.0f : guest::f32(kVolume); // (the game's own again: left alone from now on)
+        }
     }
 
-    void frame(int volume)
-    {
-        static float right = 0.0f, last = -1.0f; // what the volume is without us; what we wrote (below 0: nothing)
-        static bool known = false;
-        static int still = 0; // frames that a volume only we set has been there, which we didn't
-        if (!guest::usaDisc())
-            return;
-        const float found = guest::f32(kVolume);
-        const uint32_t task = guest::u32(kTask);
-        const bool fading = task != 0 || guest::u8(kState) == kFading, strange = !fading && found != last && ours(found);
-        still = strange ? still + 1 : 0;
-        if (!fading && volume == settings::kVolumeDefault && last < 0.0f && still < kSure)
-            return; // the game's own, whatever it is
-        // Where a fade should be by now is worked out: each adds its steps to the volume it finds, which we have changed.
-        if (task != 0)
-        {
-            const int frames = guest::read<int32_t>(task + kFrames), left = std::max(0, frames - guest::read<int32_t>(task + kDone));
-            right = kLoudest * (guest::f32(task + kTo) - guest::f32(task + kBy) * static_cast<float>(left));
-            known = frames >= 0 && frames <= 3600 && left <= frames;
-        }
-        else if (fading)
-        {
-            const int left = guest::read<int32_t>(kLeft);
-            right = guest::f32(kTarget) - guest::f32(kStep) * static_cast<float>(left);
-            known = left >= 0 && left <= 3600;
-        }
-        else if (strange)
-        {
-            if (still < kSure) // (a fade that was broken off can leave one too)
-                return;
-            right = kLoudest, known = true;
-        }
-        else if (found != last)
-            right = found, known = true;
-        if (!known || !std::isfinite(right) || (fading && volume == settings::kVolumeDefault && last < 0.0f))
-            return;
-        right = std::clamp(right, 0.0f, kLoudest);
-        const float wanted = at(right, volume);
-        if (std::fabs(found - wanted) > 1e-7f)
-            guest::write(kVolume, wanted);
-        last = volume == settings::kVolumeDefault ? -1.0f : guest::f32(kVolume); // (the game's own again: left alone from now on)
-    }
+    void frame(int volume) { correct(volume, true); }
+    void again(int volume) { correct(volume, false); }
 }

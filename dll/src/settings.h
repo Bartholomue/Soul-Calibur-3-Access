@@ -37,7 +37,6 @@ namespace sc3a::settings
         Pings, // "Player Pings": L3 and R3
         RingEdge,   // the volumes of the sounds that go on near the ring's edge and a wall (ring.h): "Ring Edge Cues"
         Walls,      // "Wall Cues"
-        EdgeOpponent, // "Edge Tracking": whose fighter those two follow: on: the opponent's, off: the player's
         GrabIndicator, // the volume of its tick
         GrabView,   // "Grab View": whose grab's reach is ticked for: on: the opponent's, off: the player's
         Bomb,       // "Bomb Cues": the volume of the bomb's ticks in Blast Chase

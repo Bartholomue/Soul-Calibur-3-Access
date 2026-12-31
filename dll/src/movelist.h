@@ -26,4 +26,7 @@ namespace sc3a::movelist
 
     // And its other signs ("unblockable, switch to stance").
     std::string spokenProperties(const std::string &raw);
+
+    // A whole move, from its four strings: "name. command. levels, other signs." Without a name (the bonus characters' moves) it begins with the command.
+    std::string spokenMove(const std::string &name, const std::string &command, const std::string &levels, const std::string &properties);
 }

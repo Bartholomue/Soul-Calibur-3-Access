@@ -302,17 +302,37 @@ namespace sc3a::cues
             return c;
         }
 
-        // The ring's edge and the walls, for as long as the fighter being followed is near one.
+        // The ring's edge and the walls, for as long as either fighter is near one.
         struct Going
         {
             int tone;
             settings::Option volume;
             bool heard = false;
+            int side = 0; // whose fighter it follows
         };
         Going g_going[tones::kLoops] = {{tones::RingEdge, settings::RingEdge}, {tones::Wall, settings::Walls}};
 
-        void goOn(Going &g, const ring::Near &near, const Camera &c, int side)
+        // How far a fighter is, for choosing whom to follow: beyond where the sound begins, all are alike.
+        float farness(const ring::Near &near) { return near.found && near.distance < kFarthest ? near.distance : kFarthest; }
+
+        // Whose fighter it follows: the closer one (the user, 2026-12-31: one sound, for whoever is close to an edge, and no option). While it is heard, the
+        // other must be closer by a little, or it would leap from one to the other and back as two who are as close sway.
+        int followed(const Going &g, const ring::Near &one, const ring::Near &two)
         {
+            constexpr float kCloser = 0.25f;
+            const float far[2] = {farness(one), farness(two)};
+            const int now = g.side, other = 1 - now;
+            const float margin = g.heard && far[now] < kFarthest ? kCloser : 0.0f;
+            return far[other] < far[now] - margin ? other : now;
+        }
+
+        void goOn(Going &g, const ring::Near &one, const ring::Near &two, const Camera &c)
+        {
+            const int side = followed(g, one, two);
+            const ring::Near &near = side == 0 ? one : two;
+            if (g.heard && side != g.side)
+                g.heard = false, note(player(g.side) + ": " + tones::name(g.tone) + " no longer near");
+            g.side = side;
             const int volume = settings::value(g.volume);
             const float level = near.found && volume != 0 ? loudnessAt(near.distance) : 0.0f;
             const tones::Place at = level > 0.0f && c.ok ? placeAlong(near.x, near.z, c.right, c.ahead) : tones::Place{};
@@ -325,15 +345,22 @@ namespace sc3a::cues
 
         void surroundings(bool fighting)
         {
-            const int side = settings::on(settings::EdgeOpponent) ? 1 - mine() : mine();
-            const uint32_t at = guest::fighter(side);
-            ring::Around around;
+            ring::Around around[2]; // of each fighter
             Camera c;
             const bool wanted = settings::value(settings::RingEdge) != 0 || settings::value(settings::Walls) != 0;
-            if (fighting && wanted && guest::u32(at + kOut) == 0)
-                around = ring::around(guest::f32(at + kAt), guest::f32(at + kAt + 8)), c = camera();
-            goOn(g_going[0], around.edge, c, side);
-            goOn(g_going[1], around.wall, c, side);
+            // One of them out of the ring decides the round: silent from then on. It went over to the other fighter for the one frame left, a burst of wind
+            // at every ring out (the user, 2026-12-31).
+            if (fighting && wanted && guest::u32(guest::fighter(0) + kOut) == 0 && guest::u32(guest::fighter(1) + kOut) == 0)
+            {
+                c = camera();
+                for (int side = 0; side < 2; ++side)
+                {
+                    const uint32_t at = guest::fighter(side) + kAt;
+                    around[side] = ring::around(guest::f32(at), guest::f32(at + 8));
+                }
+            }
+            goOn(g_going[0], around[0].edge, around[1].edge, c);
+            goOn(g_going[1], around[0].wall, around[1].wall, c);
         }
 
         // Blast Chase's bomb (docs/GAME.md, "Blast Chase"): its fuse is the health of the fighter who has it, on the screen too.

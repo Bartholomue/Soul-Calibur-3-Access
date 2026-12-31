@@ -207,6 +207,19 @@ namespace sc3a::movelist
         return out;
     }
 
+    std::string spokenMove(const std::string &name, const std::string &command, const std::string &levels, const std::string &properties)
+    {
+        std::string out = name; // empty for every move of the bonus characters: the game gives them none
+        auto sentence = [&](const std::string &w) {
+            if (!w.empty())
+                out += (out.empty() ? "" : ". ") + w;
+        };
+        const std::string l = spokenLevels(levels), p = spokenProperties(properties);
+        sentence(spokenCommand(command));
+        sentence(l + (l.empty() || p.empty() ? "" : ", ") + p);
+        return out + ".";
+    }
+
     void reset()
     {
         g_lastKey.clear();
@@ -248,16 +261,8 @@ namespace sc3a::movelist
             if (n == 0 || !moveString(n - 1, command) || !moveString(n, name) || !moveString(n + 1, levels))
                 return false;
             key += std::to_string(index);
-            words = name;
             moveString(n + 2, properties); // none: nothing said of them
-            const std::string c = spokenCommand(command), l = spokenLevels(levels), p = spokenProperties(properties);
-            if (!c.empty())
-                words += ". " + c;
-            if (!l.empty())
-                words += ". " + l;
-            if (!p.empty())
-                words += (l.empty() ? ". " : ", ") + p;
-            words += ".";
+            words = spokenMove(name, command, levels, properties);
         }
         if (key == g_lastKey)
             return true;

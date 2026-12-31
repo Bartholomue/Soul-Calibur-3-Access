@@ -114,15 +114,12 @@ namespace sc3a::menu
              "With the health that L3 and R3 say in a match, two notes come from where the fighter is on the screen. The second is higher "
              "when the fighter is further into the screen than the other, and lower when nearer."},
             {settings::RingEdge, "Ring Edge Cues", nullptr,
-             "Wind blows for as long as the fighter chosen with Edge Tracking is near an edge of the ring that can be fallen over. It comes from the side the edge is on, "
+             "Wind blows for as long as a fighter, you or your opponent, is near an edge of the ring that can be fallen over. It follows whoever is closer to one, comes from the side the edge is on, "
              "grows louder as they come closer, and is higher when the edge is further into the screen than they are, and lower when it is nearer."},
             {settings::Walls, "Wall Cues", nullptr,
-             "A low bass throbs, with soft notes over it, for as long as the fighter chosen with Edge Tracking is near a wall. It comes from the side the wall is on, "
+             "A low bass throbs, with soft notes over it, for as long as a fighter, you or your opponent, is near a wall. It follows whoever is closer to one, comes from the side the wall is on, "
              "grows louder as they come closer, and is higher when the wall is further into the screen than they are, and lower when it is nearer. "
              "A low wall counts too, though a fighter thrown high can go over it."},
-            {settings::EdgeOpponent, "Edge Tracking",
-             "Ring Edge Cues and Wall Cues follow your fighter.",
-             "Ring Edge Cues and Wall Cues follow your opponent's fighter."},
             {settings::GrabIndicator, "Grab Indicator", nullptr,
              "One tick when a fighter comes within reach of the other's grab, and the same tick backwards when they leave it, from the side of the one whose grab it is. "
              "The pitch says how the fighter within reach is, an octave each: highest in the air, then standing, crouching, and lowest lying down."},
@@ -273,7 +270,7 @@ namespace sc3a::menu
                 return on ? "Active" : "Startup";
             if (e.option == settings::MySide)
                 return on ? "Player 2" : "Player 1";
-            if (e.option == settings::EdgeOpponent || e.option == settings::GrabView)
+            if (e.option == settings::GrabView)
                 return on ? "Opponent" : "Me";
             return onOff(e.option) ? (on ? "On" : "Off") : on ? "Automatic" : "Manual";
         }

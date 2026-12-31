@@ -261,6 +261,16 @@ namespace
         g_game->call_original(call);
     }
 
+    // The game asks for the lines drawn so far many times a frame, once of them between its own setting of the ambience's volume and its sound driver.
+    constexpr uint32_t kElapsedLines = 0x148098; // USA, as ambience.cpp
+    void linesAsked(sc3_call *call, void *)
+    {
+        attach(call->rdram);
+        if (g_attached)
+            sc3a::ambience::again(sc3a::settings::value(sc3a::settings::Ambience));
+        g_game->call_original(call);
+    }
+
     // ---- The window's thread ----
 
     void padRead(int player, sc3_pad *pad, void *)
@@ -315,6 +325,8 @@ SC3_PLUGIN_EXPORT int sc3_plugin_start(const sc3_host *host)
         host->log("Soulcalibur III Access: this game draws its text another way");
         return 2;
     }
+    if (sc3a::guest::usaDisc() && host->wrap(kElapsedLines, &linesAsked, nullptr) != 0)
+        host->log("Soulcalibur III Access: the ambience is only corrected once a frame");
     host->on_text(&textPiece, nullptr);
     host->on_pad(&padRead, nullptr);
     host->on_event(&engineEvent, nullptr);

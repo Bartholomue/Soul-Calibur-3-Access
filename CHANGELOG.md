@@ -11,6 +11,23 @@ Unreleased; `tools/make_dist.sh` moves nothing by itself and refuses to build wh
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-31
+
+### In short
+- The wind at the ring's edge and the bass near a wall now follow whichever fighter is closer to one, so you also hear when your opponent can be knocked out of the ring. Edge Tracking is gone from the settings.
+- With Ambience at 0, a match no longer begins with a tiny burst of the stage's wind.
+- Command List: the moves of the bonus characters no longer begin with a stray full stop. They have no names in the game, so you hear the command and the levels: "down back A. low."
+
+### Changed
+- **The wind at the ring's edge and the bass near a wall follow whichever fighter is closer to one, you or your opponent.** Before, they followed your fighter alone unless Edge Tracking was set to Opponent, so a ring out from across the ring came without any wind. Same sounds, same volumes (`followed()` in `cues.cpp`).
+
+### Removed
+- **Edge Tracking**, on the Sound Effects page: there is nothing left to choose. Its line is taken out of `settings.ini` at the next start.
+
+### Fixed
+- **With Ambience below 12, the stage's own sound came through at up to its full volume for a moment** as a match began, and more quietly as the stage select closed: at 0, a tiny burst of noise like our wind's, out of silence. The game sets that volume between our correction, once a frame, and its sound driver; it is now corrected there too (`ambience::again()`, from a wrapper of `0x148098` in `plugin.cpp`).
+- **Command List: a bonus character's moves began with a full stop** (". down back A. low."), where the name would be. The game has no names for them, on the screen either. Now "down back A. low." (`spokenMove()` in `movelist.cpp`).
+
 ## [1.0.0] - 2026-12-31
 
 ### In short

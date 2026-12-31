@@ -243,8 +243,6 @@ Tab) closes them, and so does any other button of the game (START, L2, R2, L3), 
 
   Ring Edge Cues and Wall Cues, 0 to 15 and 12 at first: how loud the sounds near the ring's edge and near a wall are;
 
-  Edge Tracking. Whose fighter those two follow: Me, as at first, or Opponent;
-
   Grab Indicator, 0 to 15 and 12 at first: how loud the ticks of a fighter who comes within reach of a grab, or leaves it, are;
 
   Grab View. Me, as at first, ticks when your opponent comes within reach of your grab; Opponent, when you come within
@@ -297,7 +295,7 @@ Health (My Health Monitor, Opponent Health Monitor): one bell when a fighter's h
 L3 and R3 (Player Pings): with the health, two notes come from where that fighter is: L3 player 1's, R3 player 2's. The second note is
 higher than the first when the fighter is further into the screen than the other, lower when nearer, and the same when they are level.
 
-The ring's edge and walls (Ring Edge Cues, Wall Cues): two sounds that go on for as long as your fighter is near one, about three
+The ring's edge and walls (Ring Edge Cues, Wall Cues): two sounds that go on for as long as a fighter is near one, about three
 steps away or less:
 
 - wind is an edge of the ring that can be fallen over. Knocked over it, a fighter is out of the ring and loses the round;
@@ -306,8 +304,8 @@ steps away or less:
 Neither ever sounds quite the same: the wind has gusts, and soft notes like a ringing bowl come and go over the bass, different ones each
 time. Gusts and notes tell nothing by themselves.
 Each comes from the side the edge or the wall is on, and grows louder as the fighter comes closer. It is higher when the edge is
-further into the screen than the fighter, and lower when it is nearer. In a corner you can hear both. Edge Tracking, in the settings,
-makes them follow your opponent's fighter instead, to know when your opponent has their back to an edge.
+further into the screen than the fighter, and lower when it is nearer. In a corner you can hear both. Each
+follows whichever of you is closer to one, you or your opponent: so you hear when you are in danger, and when a ring out is within your reach.
 
 Grab range (Grab Indicator): one short tick, as of wood, when your opponent comes within reach of your grab (A+G or B+G), and the
 same tick backwards when they leave it. Both come from your own side, as the grab is yours. They sound whatever your opponent is
@@ -352,7 +350,7 @@ The folder SC3Access\Log has two new files each time you play. Their names end w
   pressed. It also has the version of the recomp, and when the game's window came to the front
 
 Send the two of the time the problem happened. None is ever deleted: delete old ones whenever you like. Both name the version of Soulcalibur III Access (you also hear it as the game starts:
-"Soulcalibur III Access 1.0.0"). Please send these files, and say the version, with a bug report. What each version changed is
+"Soulcalibur III Access 1.0.1"). Please send these files, and say the version, with a bug report. What each version changed is
 in [the changelog](CHANGELOG.md). Problems with the game itself (graphics, sound, crashes that also happen without
 Soulcalibur III Access) belong to Soulcalibur III Recomp's own GitHub page.
 
