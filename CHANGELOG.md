@@ -11,6 +11,32 @@ Unreleased; `tools/make_dist.sh` moves nothing by itself and refuses to build wh
 
 ## [Unreleased]
 
+## [1.0.3] - 2027-01-02
+
+### In short
+- Chronicles of the Sword: when L1, R1, L2 or R2 takes you to a fortified stronghold, its level now comes first: "Level 3 enemy west stronghold", "Your level 2 north stronghold". One that isn't fortified (level 1) has its plain name. The level isn't said anywhere else.
+- Chronicles of the Sword: fewer words: "East stronghold is lost.", and "main in south" in the list of strongholds as the map opens.
+- Chronicles of the Sword, MOVE: after "Too far for one move: go to ... first", Circle sends the unit to that stop, or to the nearer one when two are named. With Button Help on you hear "Circle: Go there."
+- Chronicles of the Sword: Contact Alert now also sounds when a unit of yours reaches a stronghold of yours that is under attack, or is there as the attack begins: you can choose BATTLE from then on. Before, it was silent there.
+- L3 and R3 in a match: the ping now tells the health too: a chord of bells over 75 percent, one bell from 75, two from 50, three from 25, a fast alarm from 5. It still comes from where the fighter is.
+- Chronicles of the Sword: one soft tap on wood tells at once that a unit has arrived where you sent it. Contact Alert on the Sound Effects page is its volume too, and Learn Sounds has it.
+- Chronicles of the Sword: the steel sounds now all begin with the same strike, and the second tells which it is: higher as units meet, as before; an octave lower as an enemy begins to attack your stronghold; and, new, an octave higher as your unit begins to attack an enemy stronghold. Learn Sounds has all three, under Contact.
+- Learn Sounds is shorter: lying down is now with the other forms of Grab Range and Out of Grab Range, and the pings have no rows of their own, as they are the sounds of Health Monitor.
+
+### Added
+- **Chronicles of the Sword: Circle goes to the stop suggested** for a place too far for one move, a stronghold or a point of the road, and sends the unit there. Of two it takes the one closer to where you wanted to go. Before, the stop had to be found with the other buttons, or steered to. Cross still closes MOVE without an order. With Button Help on, "Circle: Go there." is said behind the stop (`suggests()`, `goToStop()` in `chronicles.cpp`, `keys::What::Stop`).
+- **A sound as a unit arrives**, part of Contact Alert, with a row in Learn Sounds, "Arrival": one soft tap on wood as a unit arrives where you sent it, on the map of Chronicles of the Sword and attacks nobody there (one that attacks an enemy stronghold has the attack's steel instead). It is short and half as loud as the other sounds, as several units may arrive one after the other; those that arrive in the same moment make one. "MEMORY has arrived." is said as before. (`tones::Arrival`.)
+
+### Changed
+- **Player Pings are now the health's own sounds**, from where the fighter is on the screen: with L3 and R3 in a match, a chord of bells over 75 percent, one bell from 75, two from 50, three from 25, and the fast alarm from 5. They bend up as they end when the fighter is further into the screen than the other, and down when nearer. Before, they were two notes that told only the place, one pair for each player. In Learn Sounds the two rows of the pings are gone: Health Monitor has the chord too, "Over 75 percent", and 8-Way Position the bend (`tones::Ping`, `pingOf()` in `cues.cpp`).
+- **Learn Sounds: lying down is now one of the forms of Grab Range and of Out of Grab Range**, left of crouching. It had two rows of its own.
+- **Contact Alert: the second strike tells which of three things has happened**, the first is always the same. As an enemy begins to attack a stronghold of yours, the second strike is an octave lower than the first (before, both were lower than those for units). As one of your units begins to attack an enemy stronghold, which had no sound, it is an octave higher. An enemy attack sounds once, not for each unit that joins it; yours for each unit of yours. Two of them at once are played one behind the other (`tones::Siege`, `tones::Assault`).
+- **Chronicles of the Sword: the level of a stronghold is told by the shoulder buttons alone**, as part of its name, "Level 4 enemy main stronghold. Distance 104. Durability 300/300."; "Level 1" comes behind the name. It is no longer said when the cursor is steered to one, on the open map or in MOVE (`baseName()`, `stateOf()`, `withoutLevel()` in `chronicles.cpp`).
+- **Chronicles of the Sword: fewer words with strongholds**: "East stronghold is lost." for "The east stronghold is lost.", "main in south" for "the main one in the south".
+
+### Fixed
+- **Chronicles of the Sword: Contact Alert was silent for your units at a stronghold of yours that is attacked**, though they can begin the battle there. A unit sent past such a stronghold is stopped in it by the game, so this was also heard as a unit that walks up to the enemy on the map without a sound. It now sounds as your unit gets there, and when the attack begins with a unit of yours there: then first the lower sound, for the stronghold, and this one right behind it (`contact()` in `chronicles.cpp`, after the game's own rule at `0x2C4F58`).
+
 ## [1.0.2] - 2027-01-02
 
 ### In short

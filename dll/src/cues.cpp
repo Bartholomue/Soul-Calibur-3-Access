@@ -16,6 +16,7 @@
 #include <initializer_list>
 #include <iterator>
 #include <string>
+#include <vector>
 
 namespace sc3a::cues
 {
@@ -502,12 +503,27 @@ namespace sc3a::cues
         const int alert = settings::value(settings::ContactAlert);
         player::want(match || keys::menuOpen() || (scene == chronicles::kScene && alert != 0));
         const chronicles::Contact begun = chronicles::contact(); // (asked at 0 too: it keeps who has met)
-        for (const auto &[is, tone] : {std::pair{begun.units, tones::Contact}, {begun.siege, tones::Siege}})
+        // Two at once, as the enemy attacks a stronghold that one of ours is in: one behind the other, as their first strikes are the same.
+        constexpr int kApart = 10;
+        static std::vector<int> waiting;
+        static int wait = 0;
+        wait = std::max(0, wait - 1);
+        for (const auto &[is, tone] : {std::pair{begun.siege, tones::Siege}, {begun.assault, tones::Assault}, {begun.units, tones::Contact}})
             if (is && alert != 0)
-            {
-                player::play(tone, {}, alert);
-                note(tones::name(tone));
-            }
+                waiting.push_back(tone);
+        if (begun.arrival && alert != 0)
+        {
+            player::play(tones::Arrival, {}, alert);
+            note(tones::name(tones::Arrival));
+        }
+        if (!waiting.empty() && wait == 0)
+        {
+            const int tone = waiting.front();
+            wait = kApart;
+            waiting.erase(waiting.begin());
+            player::play(tone, {}, alert);
+            note(tones::name(tone));
+        }
         const uint32_t phase = guest::g_host.addr_fight_phase;
         const bool fighting = match && guest::u32(phase) == kRoundOn;
         surroundings(fighting && guest::u32(phase + guest::kPause) == 0);
@@ -532,7 +548,20 @@ namespace sc3a::cues
     void ping(int side)
     {
         if (const int volume = settings::value(settings::Pings); volume != 0)
-            sound(side == 0 ? tones::Ping1 : tones::Ping2, placeOf(side), volume, player(side), {});
+        {
+            const uint32_t at = guest::fighter(side);
+            const float most = guest::f32(at + kMostHealth);
+            sound(pingOf(most > 0.0f ? guest::f32(at + guest::kHealth) / most : 1.0f), placeOf(side), volume, player(side), {});
+        }
+    }
+
+    int pingOf(float share)
+    {
+        int tone = tones::Ping;
+        for (const auto &step : kSteps)
+            if (share <= step.share)
+                tone = step.tone - tones::Health75 + tones::Ping75;
+        return tone;
     }
 
     void sample(int tone, tones::Place place, int volume)

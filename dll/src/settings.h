@@ -41,7 +41,7 @@ namespace sc3a::settings
         GrabIndicator, // the volume of its tick
         GrabView,   // "Grab View": whose grab's reach is ticked for: on: the opponent's, off: the player's
         Bomb,       // "Bomb Cues": the volume of the bomb's ticks in Blast Chase
-        ContactAlert, // the volume of the sounds as units meet on Chronicles' map, and as a stronghold of ours is attacked
+        ContactAlert, // the volume of the sounds on Chronicles' map: units that meet, a stronghold attacked, a unit that arrives
         UpdateEngine, // the bootstrapper asks GitHub for a newer recomp at each start
         UpdateAccess, // and for a newer version of this
         RegionWarning, // still to be warned that the disc isn't the USA one: off once the bootstrapper has. Not in the menu

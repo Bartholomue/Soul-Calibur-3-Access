@@ -3978,8 +3978,9 @@ namespace sc3a::screen
             const bool map = !prompt && g_scene == chronicles::kScene;
             keys::hold(chronicles::hold(g_scene == chronicles::kScene, static_cast<uint32_t>(settings::value(settings::UnitSpeechDelay)) * 60 / 1000,
                                         keys::letGo() || keys::menuOpen()));
-            keys::frame(fighting, fighting && map, !prompt && fight::match(g_scene), prompt, map && now.items.empty() && chronicles::onMap(),
-                        g_scene == kShopScene && guest::usaDisc(), creator::palette(g_scene).open);
+            const bool openMap = map && now.items.empty() && chronicles::onMap();
+            keys::frame(fighting, fighting && map, !prompt && fight::match(g_scene), prompt, openMap, g_scene == kShopScene && guest::usaDisc(),
+                        creator::palette(g_scene).open, openMap && chronicles::suggests());
             for (const keys::Event &e : keys::events())
             {
                 std::string words;
@@ -4001,6 +4002,7 @@ namespace sc3a::screen
                 case keys::What::Position:
                     speech::say(chronicles::position(now.chronicle), true, "coordinates");
                     break;
+                case keys::What::Stop: chronicles::goToStop(); break; // map() goes there, this frame
                 case keys::What::Gold:
                     speech::say("Gold: " + std::to_string(u32(kGold)), true, "gold");
                     break;
@@ -4668,7 +4670,9 @@ namespace sc3a::screen
             {
                 std::vector<chronicles::Say> say;
                 const bool listed = std::any_of(now.items.begin(), now.items.end(), [&](const Item &i) { return i.text == now.chronicle.name; });
-                chronicles::map(now.chronicle, now.items.empty(), listed, settings::on(settings::Surroundings), g_tick, say);
+                chronicles::map(now.chronicle, now.items.empty(), listed, settings::on(settings::Surroundings), settings::on(settings::ButtonHelp), g_tick, say);
+                if (chronicles::confirms())
+                    keys::send(SC3A_PAD_CIRCLE);
                 for (const chronicles::Say &line : say)
                 {
                     speak(line.text, line.interrupt, line.urgent ? "map, warning" : "map");

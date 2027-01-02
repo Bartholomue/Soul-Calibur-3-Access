@@ -14,6 +14,7 @@ namespace sc3a::cues
 
     // Where a fighter is (side 0: player 1's): with the health that L3 and R3 say.
     void ping(int side);
+    int pingOf(float share); // the ping of what is left of a fighter's health, 0 to 1
 
     // One played from our menu. Nothing at volume 0.
     void sample(int tone, tones::Place place, int volume);

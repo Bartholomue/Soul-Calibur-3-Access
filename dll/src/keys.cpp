@@ -38,6 +38,7 @@ namespace sc3a::keys
         bool g_map = false; // L3 is ours: Chronicles' map
         bool g_shop = false; // and in the Shop
         bool g_palette = false; // and in an open palette
+        bool g_stop = false; // Circle is ours: a stop suggested in Chronicles' MOVE
         bool g_hold = false, g_letGo = false; // hold(), letGo()
         std::vector<Event> g_events;
 
@@ -92,6 +93,13 @@ namespace sc3a::keys
             {
                 p.trapped |= button;
                 tell(What::Gold, player);
+                return;
+            }
+            if (button == SC3A_PAD_CIRCLE && !g_open && g_stop)
+            {
+                g_stop = false; // once: the next is the game's
+                p.trapped |= button;
+                tell(What::Stop, player);
                 return;
             }
             if (button == kContextButton && (g_open ? owner : contextOurs()))
@@ -210,7 +218,7 @@ namespace sc3a::keys
                 pad.pressure[i] = 0xFF;
     }
 
-    void frame(bool fighting, bool context, bool match, bool prompt, bool map, bool shop, bool palette)
+    void frame(bool fighting, bool context, bool match, bool prompt, bool map, bool shop, bool palette, bool stop)
     {
         std::lock_guard<std::mutex> lock(g_mutex);
         ++g_tick;
@@ -220,6 +228,7 @@ namespace sc3a::keys
         g_map = map;
         g_shop = shop;
         g_palette = palette;
+        g_stop = stop;
         if (g_open && ((prompt && !g_prompt) || (g_list && !palette)))
             close(What::Cut, g_owner); // the prompt wants its buttons now, and the player didn't choose it; or a save state was loaded over the palette
         g_prompt = prompt;

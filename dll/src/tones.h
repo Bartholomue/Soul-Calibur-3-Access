@@ -23,8 +23,11 @@ namespace sc3a::tones
         WindUp,         // a rush of air: an attack is coming
         Crouch,         // falls
         Stand,          // rises
-        Ping1,          // where a fighter is (L3, R3): two notes, the second telling its depth. Player 1's: pure
-        Ping2,          // player 2's: hollow
+        Ping,           // where a fighter is, and how much health is left (L3, R3; the user, 2027-01-02): over 75 percent, a chord of bells
+        Ping75,         // from here on the health's own sound, bent by the depth
+        Ping50,
+        Ping25,
+        Ping5,
         TickLying,      // one short tick: a fighter has come into a grab's reach. Its pitch, C2 to C5, says how they are
         TickCrouching,
         TickStanding,
@@ -35,7 +38,9 @@ namespace sc3a::tones
         OutInAir,
         Fuse,           // Blast Chase's bomb: one tick of its fuse, as of a clock: a single click of noise, without a note. How bright it is, in four steps (Fuse to Fuse + 3), says how much of it is burnt
         Contact = Fuse + 4, // Chronicles' map: one of our units and an enemy unit have met: two strikes of steel, the second higher, to be heard over speech
-        Siege,    // an enemy has begun to attack a stronghold of ours: the same an octave lower (the user, 2026-12-30)
+        Siege,    // an enemy has begun to attack a stronghold of ours: the same first strike, the second an octave lower than it (the user, 2027-01-02)
+        Assault,  // one of ours has begun to attack a stronghold of the enemy's: the second an octave higher than the first
+        Arrival,  // one of our units has arrived: one soft tap on wood, half as loud as the others, as several may come in a row (the user, 2027-01-02)
         RingEdge, // goes on: wind
         Wall,           // goes on: a low, throbbing bass, and notes over it
         Tones
@@ -121,8 +126,8 @@ namespace sc3a::tones
     };
 
     // One sound as it comes from its place. The side is how loud and how late each ear hears it. The depth is heard in the pitch, never in the
-    // volume, which the game's own noise would drown: higher is further into the screen. A ping's second note tells it against the first;
-    // an attack bends as it ends, by much less than the octave between two heights. Health, a wind-up, a stance, the bomb and the contact have no depth.
+    // volume, which the game's own noise would drown: higher is further into the screen. A ping and
+    // an attack bend as they end, by much less than the octave between two heights. Health, a wind-up, a stance, the bomb and the contact have no depth.
     struct Voice
     {
         std::vector<float> samples;

@@ -35,6 +35,7 @@ namespace sc3a::keys
         Health,   // L3 or R3 in a match: side is whose health
         Gold,     // L3 in the Shop
         Colors,   // the list of colours has opened, over the palette
+        Stop,     // Circle in Chronicles' MOVE, when a stop on the way is suggested
         Take,     // it has closed: with the colour it is on (Cross or Circle)
     };
     struct Event
@@ -53,7 +54,8 @@ namespace sc3a::keys
     // context key is ours all the same (Chronicles' map while time runs, where the game does nothing with R3). match: a match
     // is on, paused or not: L3 and R3 ask for the health, whoever presses them. map: Chronicles' map is open with nothing over it, and L3 is ours.
     // shop: the Shop is open, and L3 asks for the gold. palette: a palette is open, and L3 opens the list of its colours, which closes with it.
-    void frame(bool fighting, bool context = false, bool match = false, bool prompt = false, bool map = false, bool shop = false, bool palette = false);
+    // stop: a stop on the way is suggested in Chronicles' MOVE, and Circle is for it. The game gets it once the cursor is there (send()): at once it would close MOVE.
+    void frame(bool fighting, bool context = false, bool match = false, bool prompt = false, bool map = false, bool shop = false, bool palette = false, bool stop = false);
 
     // Has the game see this button pressed for a moment, on either controller: it obeys only the one that works its menu.
     // An arrow the player presses meanwhile waits until it is over: together with ours the game would take one step aslant.

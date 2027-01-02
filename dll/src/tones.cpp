@@ -5,13 +5,13 @@
 #include <cmath>
 #include <complex>
 #include <cstdint>
+#include <utility>
 
 namespace sc3a::tones
 {
     namespace
     {
         constexpr double kPi = 3.14159265358979323846;
-        constexpr double kPingTurn = 0.04; // seconds: where a ping's second note begins
         constexpr size_t kMostDelay = 160;  // samples: more than a head is wide, at any rate a device has
         constexpr double kPitch[] = {130.81, 261.63, 523.25}; // C3, C4, C5: Low, Mid, High
         constexpr double kFifth = 1.498307;
@@ -245,19 +245,34 @@ namespace sc3a::tones
             break;
         }
         case Contact:
-        case Siege: // blades that meet, twice: out of tune with themselves, and most of it over 1700 Hz, where speech has little (docs/READING.md)
-            for (const auto &[start, length, high] : {std::array<double, 3>{0.0, 0.055, 1760.0}, {0.055, 0.07, 2349.3}})
+        case Siege:
+        case Assault: // blades that meet, twice: out of tune with themselves, and most of it over 1700 Hz, where speech has little (docs/READING.md)
+        {
+            constexpr double kFirst = 1760.0; // of all three: the second strike tells them apart
+            const double second = tone == Siege ? kFirst / 2.0 : tone == Assault ? kFirst * 2.0 : 2349.3;
+            for (const auto &[start, length, f] : {std::array<double, 3>{0.0, 0.055, kFirst}, {0.055, 0.07, second}})
             {
-                const double f = tone == Siege ? high / 2.0 : high; // (the click of the strike stays where it is: it cuts through speech)
                 s.note(start, length, f, f, 1.0, {1.41, 2.2, 0.001, 2.2});
                 s.note(start, length, f * 2.76, f * 2.76, 0.35, {1.0, 0.0, 0.001, 3.0});
                 s.air(start, 0.006, 4500.0, 3000.0, 0.8, 0.0005, 1.0);
             }
             break;
-        default: // the pings
-            for (const double start : {0.0, kPingTurn})
-                s.note(start, start > 0.0 ? 0.055 : 0.039, 784.0, 784.0, 1.0, tone == Ping1 ? Timbre{1.0, 0.25, 0.003, 2.2} : Timbre{2.0, 1.6, 0.003, 2.2});
+        }
+        case Arrival: // a bar of a marimba: its note and the one two octaves up that such a bar has, which is over at once
+        {
+            constexpr double kBar = 392.0;
+            s.note(0.0, 0.07, kBar, kBar, 1.0, {1.0, 0.0, 0.003, 3.2});
+            s.note(0.0, 0.025, kBar * 4.0, kBar * 4.0, 0.3, {1.0, 0.0, 0.002, 4.0});
+            std::vector<float> tap = s.done();
+            for (float &x : tap)
+                x *= 0.5f;
+            return tap;
+        }
+        case Ping: // a major chord: full. One strike to the ear, but not quite at once, or they peak together and come out softer than the others
+            for (const auto &[start, f] : {std::pair{0.0, 1046.5}, {0.004, 1318.5}, {0.008, 1568.0}})
+                bell(start, 0.12 - start, f);
             break;
+        default: return make(tone - Ping75 + Health75, rate);
         }
         return s.done();
     }
@@ -267,9 +282,9 @@ namespace sc3a::tones
         static constexpr const char *kNames[Tones] = {
             "low horizontal", "mid horizontal", "high horizontal", "low vertical", "mid vertical", "high vertical",
             "low kick", "mid kick", "high kick", "grab", "unblockable low horizontal", "unblockable mid horizontal", "unblockable high horizontal",
-            "unblockable low vertical", "unblockable mid vertical", "unblockable high vertical", "unblockable low kick", "unblockable mid kick", "unblockable high kick", "health 75", "health 50", "health 25", "health 5", "wind-up", "crouch", "stand", "ping 1", "ping 2", "grab range, lying", "grab range, crouching", "grab range, standing", "grab range, in the air",
+            "unblockable low vertical", "unblockable mid vertical", "unblockable high vertical", "unblockable low kick", "unblockable mid kick", "unblockable high kick", "health 75", "health 50", "health 25", "health 5", "wind-up", "crouch", "stand", "ping, over 75", "ping, 75", "ping, 50", "ping, 25", "ping, 5", "grab range, lying", "grab range, crouching", "grab range, standing", "grab range, in the air",
             "out of grab range, lying", "out of grab range, crouching", "out of grab range, standing", "out of grab range, in the air",
-            "fuse 100", "fuse 75", "fuse 50", "fuse 25", "contact", "stronghold attacked",
+            "fuse 100", "fuse 75", "fuse 50", "fuse 25", "contact", "stronghold attacked", "attacking a stronghold", "arrival",
             "ring edge", "wall"};
         return tone >= 0 && tone < Tones ? kNames[tone] : "?";
     }
@@ -310,7 +325,7 @@ namespace sc3a::tones
     {
         constexpr double kPingSteps = 7.0, kBendSteps = 5.0; // half tones, at the most (3 passed for no bend at all: the user, 2026-12-22)
         const double side = std::clamp(place.side, -1.0f, 1.0f), depth = std::clamp(place.depth, -1.0f, 1.0f);
-        const bool ping = tone == Ping1 || tone == Ping2, flat = (tone >= Health75 && tone < Ping1) || (tone >= Fuse && tone < RingEdge);
+        const bool ping = tone >= Ping && tone <= Ping5, flat = (tone >= Health75 && tone < Ping) || (tone >= Fuse && tone < RingEdge);
         Voice v;
         if (goesOn(tone))
         {
@@ -321,14 +336,20 @@ namespace sc3a::tones
             v.sample = true;
         }
         // The samples read faster to sound higher, slower to sound lower.
-        const double turn = kPingTurn * rate;
         for (double from = 0.0; !v.sample && from + 1.0 < static_cast<double>(samples.size());)
         {
             const size_t i = static_cast<size_t>(from);
             const double part = from - static_cast<double>(i);
             v.samples.push_back(static_cast<float>(samples[i] * (1.0 - part) + samples[i + 1] * part));
-            const double steps = flat ? 0.0 : ping ? (from >= turn ? kPingSteps : 0.0) : kBendSteps * from / static_cast<double>(samples.size());
+            const double steps = flat ? 0.0 : (ping ? kPingSteps : kBendSteps) * from / static_cast<double>(samples.size());
             from += std::pow(2.0, steps * depth / 12.0);
+        }
+        if (const size_t most = static_cast<size_t>(kLongest * rate); ping && v.samples.size() > most) // bent down it lasts longer: the last of it, which has died away, is left out
+        {
+            const size_t fade = static_cast<size_t>(0.01 * rate);
+            v.samples.resize(most);
+            for (size_t i = 0; i < fade; ++i)
+                v.samples[most - 1 - i] *= static_cast<float>(i) / static_cast<float>(fade);
         }
         // As loud in the middle as at either side; and the further ear hears it later, by up to 0.6 ms.
         const double angle = (side + 1.0) * kPi / 4.0;

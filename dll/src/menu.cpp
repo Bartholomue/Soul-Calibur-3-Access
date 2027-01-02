@@ -114,8 +114,8 @@ namespace sc3a::menu
             {settings::MyHealth, "My Health Monitor", nullptr, kHealthWords},
             {settings::OpponentHealth, "Opponent Health Monitor", nullptr, kHealthWords},
             {settings::Pings, "Player Pings", nullptr,
-             "With the health that L3 and R3 say in a match, two notes come from where the fighter is on the screen. The second is higher "
-             "when the fighter is further into the screen than the other, and lower when nearer."},
+             "With the health that L3 and R3 say in a match, its sound comes from where the fighter is on the screen: a chord of bells over 75 percent, one bell from 75, two from 50, three from 25, and a fast alarm from 5. "
+             "It bends up when the fighter is further into the screen than the other, and down when nearer."},
             {settings::RingEdge, "Ring Edge Cues", nullptr,
              "Wind blows for as long as a fighter, you or your opponent, is near an edge of the ring that can be fallen over. It follows whoever is closer to one, comes from the side the edge is on, "
              "grows louder as they come closer, and is higher when the edge is further into the screen than they are, and lower when it is nearer."},
@@ -133,8 +133,8 @@ namespace sc3a::menu
              "In Blast Chase, a mission of Soul Arena, the bomb ticks from the side of the fighter who has it, faster and brighter as its fuse burns down. "
              "When it changes hands, the ticks go over to the other side. The health bells are silent there, as the fuse is the health."},
             {settings::ContactAlert, "Contact Alert", nullptr,
-             "On the map of Chronicles of the Sword, two quick strikes of steel, the second higher, as soon as one of your units and an enemy unit meet: BATTLE can now be chosen in that unit's menu. "
-             "The same an octave lower as an enemy begins to attack one of your strongholds. Both sound over what is being said. Your own attacks on strongholds don't make it."},
+             "On the map of Chronicles of the Sword, two quick strikes of steel, the second higher, as soon as one of your units and an enemy unit meet, or your unit is at a stronghold of yours that is under attack: BATTLE can now be chosen in that unit's menu. "
+             "With the second strike lower than the first, an enemy begins to attack one of your strongholds; with it much higher, one of your units begins to attack an enemy stronghold. One soft tap on wood: one of your units has arrived where you sent it, without attacking. They sound over what is being said."},
         };
         constexpr Entry kAdvanced[] = {
             {settings::UpdateEngine, "Automatically update game engine",
@@ -157,17 +157,17 @@ namespace sc3a::menu
         constexpr Form kHeights[] = {{"Low", {}, tones::Low}, {"Mid", {}, tones::Mid}, {"High", {}, tones::High}};
         constexpr Form kDepths[] = {{"Nearer", {0.0f, -1.0f}, 0}, {"Level", {}, 0}, {"Further into the screen", {0.0f, 1.0f}, 0}};
         constexpr Form kBends[] = {{"Nearer", {0.0f, -1.0f}, 0}, {"Further into the screen", {0.0f, 1.0f}, 0}}; // (level it would be the attack itself)
-        constexpr Form kPostures[] = {{"Crouching", {}, -1}, {"Standing", {}, 0}, {"In the air", {}, 1}};
+        constexpr Form kPostures[] = {{"Lying Down", {}, -2}, {"Crouching", {}, -1}, {"Standing", {}, 0}, {"In the air", {}, 1}};
         constexpr Form kChanges[] = {{"Crouching", {}, 0}, {"Standing Up", {}, tones::Stand - tones::Crouch}};
-        constexpr Form kShares[] = {{"5 percent", {}, 3}, {"25 percent", {}, 2}, {"50 percent", {}, 1}, {"75 percent", {}, 0}};
+        constexpr Form kShares[] = {{"5 percent", {}, 3}, {"25 percent", {}, 2}, {"50 percent", {}, 1}, {"75 percent", {}, 0}, {"Over 75 percent", {}, tones::Ping - tones::Health75}}; // (the last: L3 and R3 only)
         constexpr Form kFuses[] = {{"Full", {}, 0}, {"75 percent", {}, 1}, {"50 percent", {}, 2}, {"25 percent", {}, 3}};
-        constexpr Form kContacts[] = {{"Stronghold", {}, tones::Siege - tones::Contact}, {"Unit", {}, 0}};
+        constexpr Form kContacts[] = {{"Your Stronghold", {}, tones::Siege - tones::Contact}, {"Unit", {}, 0}, {"Enemy Stronghold", {}, tones::Assault - tones::Contact}};
         struct Forms
         {
             const Form *all = nullptr; // null: it has one form only
             int count = 0, first = 0;  // first: the one it is come to in
         };
-        constexpr Forms kOne, kThreeHeights = {kHeights, 3, 1}, kThreeDepths = {kDepths, 3, 1}, kTwoBends = {kBends, 2, 1}, kThreePostures = {kPostures, 3, 1}, kFourShares = {kShares, 4, 3}, kTwoChanges = {kChanges, 2, 0}, kFourFuses = {kFuses, 4, 0}, kTwoContacts = {kContacts, 2, 1};
+        constexpr Forms kOne, kThreeHeights = {kHeights, 3, 1}, kThreeDepths = {kDepths, 3, 1}, kTwoBends = {kBends, 2, 1}, kFourPostures = {kPostures, 4, 2}, kFiveShares = {kShares, 5, 3}, kTwoChanges = {kChanges, 2, 0}, kFourFuses = {kFuses, 4, 0}, kThreeContacts = {kContacts, 3, 1};
         struct Lesson
         {
             const char *name;
@@ -195,29 +195,21 @@ namespace sc3a::menu
             {"8-Way Position", tones::Horizontal + tones::Mid, kTwoBends, 0.0f, settings::OpponentAttacks,
              "Not a sound of its own: where the attacker stands after moving into the screen or out of it. The note of any attack bends up at its end when they are further into the screen "
              "than the other fighter, and down when nearer. Side by side, it doesn't bend. Here it is a mid horizontal attack, bent as far as it goes."},
-            {"Health Monitor", tones::Health75, kFourShares, 0.0f, settings::OpponentHealth,
-             "A fighter's health has fallen: one bell at 75 percent, two falling bells at 50, three at 25, and a fast alarm at 5."},
+            {"Health Monitor", tones::Health75, kFiveShares, 0.0f, settings::OpponentHealth,
+             "A fighter's health has fallen: one bell at 75 percent, two falling bells at 50, three at 25, and a fast alarm at 5. "
+             "L3 and R3 play the same for the health a fighter has left, and a chord of bells over 75 percent."},
             {"Posture", tones::Crouch, kTwoChanges, 0.0f, settings::OpponentPosture,
              "A very short falling sound as a fighter crouches, and a rising one as they stand up again. It tells nothing of the stances that some characters attack from."},
-            {"Player 1 Ping", tones::Ping1, kThreeDepths, -0.5f, settings::Pings,
-             "L3 in a match. The second note is higher than the first when player 1's fighter is further into the screen than the other, and lower "
-             "when nearer. Here it comes from the left."},
-            {"Player 2 Ping", tones::Ping2, kThreeDepths, 0.5f, settings::Pings,
-             "R3 in a match. The second note is higher than the first when player 2's fighter is further into the screen than the other, and lower "
-             "when nearer. Here it comes from the right."},
-            {"Grab Range", tones::TickStanding, kThreePostures, 0.0f, settings::GrabIndicator,
-             "One tick: a fighter has come within reach of the other's grab. The pitch says how they are: crouching, standing or in the air."},
-            {"Grab Range, Lying Down", tones::TickLying, kOne, 0.0f, settings::GrabIndicator,
-             "The lowest tick: the fighter within reach of the other's grab is lying down."},
-            {"Out of Grab Range", tones::OutStanding, kThreePostures, 0.0f, settings::GrabIndicator,
-             "The tick backwards: the fighter has left the reach of the other's grab. The pitch says how they are: crouching, standing or in the air."},
-            {"Out of Grab Range, Lying Down", tones::OutLying, kOne, 0.0f, settings::GrabIndicator,
-             "The lowest tick backwards: the fighter has left the reach of the other's grab, lying down."},
+            {"Grab Range", tones::TickStanding, kFourPostures, 0.0f, settings::GrabIndicator,
+             "One tick: a fighter has come within reach of the other's grab. The pitch says how they are, from the lowest: lying down, crouching, standing or in the air."},
+            {"Out of Grab Range", tones::OutStanding, kFourPostures, 0.0f, settings::GrabIndicator,
+             "The tick backwards: the fighter has left the reach of the other's grab. The pitch says how they are, from the lowest: lying down, crouching, standing or in the air."},
             {"Bomb Fuse", tones::Fuse, kFourFuses, 0.0f, settings::Bomb,
              "One dry tick of the bomb's fuse, as of a clock, in Blast Chase. In the mission it ticks from the side of the fighter who has the bomb, faster and brighter the less is left of the fuse."},
-            {"Contact", tones::Contact, kTwoContacts, 0.0f, settings::ContactAlert,
-             "Two quick strikes of steel, the second higher, on the map of Chronicles of the Sword: one of your units and an enemy unit have met, and BATTLE can be chosen in that unit's menu. "
-             "An octave lower, an enemy has begun to attack one of your strongholds."},
+            {"Contact", tones::Contact, kThreeContacts, 0.0f, settings::ContactAlert,
+             "Two quick strikes of steel, the second higher, on the map of Chronicles of the Sword: one of your units and an enemy unit have met, or your unit is at a stronghold of yours that is under attack, and BATTLE can be chosen in that unit's menu. "
+             "With the second strike an octave lower than the first, an enemy has begun to attack one of your strongholds. With it an octave higher, one of your units has begun to attack an enemy stronghold."},
+            {"Arrival", tones::Arrival, kOne, 0.0f, settings::ContactAlert, "One soft tap on wood, on the map of Chronicles of the Sword: one of your units has arrived where you sent it, without attacking."},
             {"Ring Edge", tones::RingEdge, kThreeDepths, 0.0f, settings::RingEdge,
              "Wind: an edge of the ring that can be fallen over is near. In a match it goes on for as long as it is, louder the closer it is, from the side it is on. "
              "It is higher when the edge is further into the screen than the fighter, and lower when nearer."},
@@ -356,7 +348,7 @@ namespace sc3a::menu
         // The player's from the left and the opponent's from the right, as a match begins for player 1.
         const bool attack = o == settings::MyAttacks || o == settings::OpponentAttacks;
         const bool posture = o == settings::MyPosture || o == settings::OpponentPosture;
-        const int tone = attack ? tones::Vertical + tones::Mid : posture ? tones::Crouch : o == settings::Pings ? tones::Ping1 : tones::Health75;
+        const int tone = attack ? tones::Vertical + tones::Mid : posture ? tones::Crouch : o == settings::Pings ? tones::Ping : tones::Health75;
         return {tone, {second(o) ? 0.5f : -0.5f, 0.0f}, settings::value(o)};
     }
 

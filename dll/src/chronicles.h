@@ -57,7 +57,8 @@ namespace sc3a::chronicles
     // Once a frame, on the field map: what to say of it now. quiet: nothing else is on the screen (no story, menu, message).
     // listed: the panel's unit is a row of the menu that is open (a stronghold's, of who is in it), which says its name.
     // lookAround: what is around, as position() has it, is said by itself too, when the cursor stops.
-    void map(const Page &page, bool quiet, bool listed, bool lookAround, uint32_t frame, std::vector<Say> &say);
+    // buttonHelp: "Circle: Go there." behind the stop suggested for what is too far.
+    void map(const Page &page, bool quiet, bool listed, bool lookAround, bool buttonHelp, uint32_t frame, std::vector<Say> &say);
 
     // In a battle of a chronicle, the mission it is fought under, when the picture shows it ("POISON": the fighters are in green flames), else "".
     std::string battleMission();
@@ -66,8 +67,10 @@ namespace sc3a::chronicles
     // rescued; nor what went on already as the map came.
     struct Contact
     {
-        bool units = false; // one of our units and an enemy unit have met, so that BATTLE can be chosen for ours
+        bool units = false; // BATTLE can be chosen for one of our units: it and an enemy unit have met, or it is at a stronghold of ours that is attacked
         bool siege = false; // the enemy has begun to attack a stronghold of ours
+        bool assault = false; // one of ours has begun to attack a stronghold of the enemy's
+        bool arrival = false; // one of ours has arrived where it was sent, as map() says it, and attacks nobody there
     };
     Contact contact();
 
@@ -91,6 +94,12 @@ namespace sc3a::chronicles
 
     // The next map() reads what the cursor is on as if the player had just come to the map (our settings menu has closed).
     void arrive();
+
+    // In MOVE, after "Too far for one move: go to ...": whether that stop can still be gone to, so that Circle is ours; then the next map() puts the cursor on it,
+    // and after it the game is to get its Circle, once.
+    bool suggests();
+    void goToStop();
+    bool confirms();
 
     // A save state was loaded: all that is known of the map is of another moment, and what differs now is no news.
     void loaded();

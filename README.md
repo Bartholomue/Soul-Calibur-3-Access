@@ -149,15 +149,17 @@ choose where each unit starts: Left and Right change the place. On the map:
   stop, what is there. F or L3 tells where the roads lead from there. Cross sends the unit to that place;
 - to hear what is around, or where the roads lead, each time you stop, without a key, set Map Surroundings to Automatic in the settings;
 - in MOVE, L1 and R1 also put the cursor on one of your own units or strongholds, the nearest first, and L2 and R2 on one of the
-  enemy's. You hear which it is, its distance, and where a unit is or how strong a stronghold is. The distance is how long the road
+  enemy's. You hear which it is, its distance, and where a unit is or how strong a stronghold is. A fortified
+  stronghold has its level in front, "Level 3 enemy west stronghold": only these buttons tell it. The distance is how long the road
   to it is for the unit you are moving: a whole map is some 45 wide and 65 high. Nothing is ordered until you press Cross, and Triangle goes back. Time stands still meanwhile. Enemies
   inside a stronghold are not among the units: the stronghold tells how many it holds;
 - on a large map a place can be too far for one move, as the game limits how long a route may be. You hear so, and which stronghold
   to go to first: "Too far for one move: go to your left central stronghold first." Where a fork of the road brings you closer, you hear
-  its coordinates too: "or closer, to the fork at 53, 46." L3 (F) says where the cursor is as you steer there. The cursor is first back on your unit;
+  its coordinates too: "or closer, to the fork at 53, 46." L3 (F) says where the cursor is as you steer there. The cursor is first back on your unit.
+  Circle then sends the unit to that stop at once: to the nearer of the two when there are two ("Circle: Go there.", with Button Help on). Cross closes MOVE without an order;
 - units of the same kind have a number, "enemy Infantry 2", so that you know which one you are targeting. It stays theirs when others
   fall. A number you never hear may be a unit inside a stronghold. Strongholds have one only where two would have the same
-  name: "enemy middle west 1", "enemy middle west 2";
+  name: "enemy middle west 1 stronghold", "enemy middle west 2 stronghold";
 - soldiers you have to save (chronicle 8) are called by their army, "Halteese Infantry 1". You hear when one is attacked and where,
   when a unit of yours reaches it, and whether it is rescued or defeated. As the map opens you
   hear where they stand, after your strongholds. In MOVE they are on L1 and R1, with your own;
@@ -175,9 +177,11 @@ choose where each unit starts: Left and Right change the place. On the map:
 - you hear when a unit sets out, arrives or meets an enemy, and when a stronghold is attacked, lost or won. After a
   message such as "Allied stronghold has fallen!" the game waits for Cross;
 - a unit facing an enemy has BATTLE in its menu: you then fight yourself. Otherwise they fight on their own. Two quick strikes
-  of steel, the second higher, tell at once when they meet, over whatever is being said (Contact Alert, on the Sound Effects
-  page). The same sound an octave lower tells that an enemy begins to attack one of your strongholds, once for each
-  attack. Your own attacks on strongholds make no sound.
+  of steel, the second higher, tell at once when they meet, or when your unit is at a stronghold of yours that is under attack, over whatever is
+  being said (Contact Alert, on the Sound Effects page). With the second strike an octave lower than the first, an enemy
+  begins to attack one of your strongholds; with it an octave higher, one of your units begins to attack an enemy stronghold.
+  The enemy's attack sounds once, yours for each unit that begins or joins it. One soft tap on wood tells that a unit has
+  arrived where you sent it, without attacking (Contact Alert too).
 
 In Practice's Glossary, a term is read whole when you open it. Up and Down scroll it and read the line that comes into view; L1 and
 R1 go to the next term, or to the next kind of term in the list.
@@ -211,7 +215,7 @@ first if you don't want to be hit meanwhile. If the game asks for a button quick
 During a match, and in its pause menu, L3 says the health of player 1's fighter and R3 that of player 2's: "TAKI, 200." A
 fighter starts a round with 240, unless a handicap or a mode changes it. Health Report, in the settings, can make it the number alone.
 
-With the health, two notes tell where that fighter is (see "The sounds of a fight").
+With the health, its sound comes from where that fighter is (see "The sounds of a fight").
 
 The context key reads all there is to say about the character, costume, weapon, stage or item you are on, how a unit or
 stronghold is doing and which opponents are near it on the map of Chronicles of the Sword, a unit type's grades in its briefing, what a color is on in Standard Character Color Edit, or the picture of the Art Gallery you are on. Press it again to
@@ -265,12 +269,13 @@ Tab) closes them, and so does any other button of the game (START, L2, R2, L3), 
 
   Bomb Cues, 0 to 15 and 12 at first: how loud the bomb of Soul Arena's Blast Chase is;
 
-  Contact Alert, 0 to 15 and 12 at first: how loud the sounds of units that meet, and of an enemy that
-  begins to attack your stronghold, in Chronicles of the Sword are;
+  Contact Alert, 0 to 15 and 12 at first: how loud the sounds of units that meet, and of attacks on
+  strongholds, yours and the enemy's, in Chronicles of the Sword are, and the tap as a unit of yours arrives;
 - Learn Sounds: each of our sounds, to get to know them. Up and Down play each as you come to it, in its middle form if
   it has several. Left and Right go round its forms (an attack low, mid or high; a fighter nearer or further into the screen;
-  health at 5, 25, 50 or 75 percent; crouching or standing up; how much of a fuse is left;
-  units that meet or a stronghold attacked) and play each. Cross, Square, Circle and Triangle play the sound again without speech.
+  health at 5, 25, 50 or 75 percent, or over it; crouching or standing up; how much of a fuse is left;
+  a fighter in a grab's reach lying down, crouching, standing or in the air; units that meet, or a stronghold
+  of yours or the enemy's attacked) and play each. Cross, Square, Circle and Triangle play the sound again without speech.
   The context key explains it. Nothing is changed here;
 - Advanced: Automatically update game engine. On, Play SC3 Access.exe looks for a newer Soulcalibur III Recomp each time you start it,
   and asks before it updates. Off, it doesn't look. Automatically update Access: the same for a newer Soulcalibur III Access.
@@ -307,8 +312,9 @@ a rising one when they stand up from it. Attacks that duck make them too.
 Health (My Health Monitor, Opponent Health Monitor): one bell when a fighter's health falls to 75 percent, two at 50, three at
 25, and a fast alarm at 5. Each is heard once a round.
 
-L3 and R3 (Player Pings): with the health, two notes come from where that fighter is: L3 player 1's, R3 player 2's. The second note is
-higher than the first when the fighter is further into the screen than the other, lower when nearer, and the same when they are level.
+L3 and R3 (Player Pings): with the health, its sound comes from where that fighter is: L3 player 1's, R3 player 2's. A chord of bells
+is over 75 percent, one bell 75 or less, two 50, three 25, and a fast alarm 5. It bends up as it ends when the fighter is further into
+the screen than the other, down when nearer, and not at all when they are level.
 
 The ring's edge and walls (Ring Edge Cues, Wall Cues): two sounds that go on for as long as a fighter is near one, about three
 steps away or less:
@@ -365,7 +371,7 @@ The folder SC3Access\Log has two new files each time you play. Their names end w
   pressed. It also has the version of the recomp, and when the game's window came to the front
 
 Send the two of the time the problem happened. None is ever deleted: delete old ones whenever you like. Both name the version of Soulcalibur III Access (you also hear it as the game starts:
-"Soulcalibur III Access 1.0.2"). Please send these files, and say the version, with a bug report. What each version changed is
+"Soulcalibur III Access 1.0.3"). Please send these files, and say the version, with a bug report. What each version changed is
 in [the changelog](CHANGELOG.md). Problems with the game itself (graphics, sound, crashes that also happen without
 Soulcalibur III Access) belong to Soulcalibur III Recomp's own GitHub page.
 

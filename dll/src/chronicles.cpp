@@ -10,6 +10,7 @@
 #include <map>
 #include <set>
 #include <tuple>
+#include <utility>
 
 namespace sc3a::chronicles
 {
@@ -675,9 +676,12 @@ namespace sc3a::chronicles
 
         // "main", "bridge": those that a chronicle can be lost with; the others by their place.
         std::string which(const Base &b) { return b.main ? "main" : b.bridge ? "bridge" : b.place + b.number; }
-        std::string baseName(const Base &b)
+        // "your west stronghold", "enemy west stronghold". Its level is told only where a shoulder button took the cursor to it (the user, 2027-01-02), in front:
+        // "level 3 enemy west stronghold"; level 1, which isn't fortified, has none there. The map shows it over each stronghold, the enemy's too.
+        std::string baseName(const Base &b, bool level = false)
         {
-            return (b.ours ? "your " : "enemy ") + which(b) + " stronghold";
+            const std::string fortified = level && b.level > 1 ? "level " + std::to_string(b.level) + " " : std::string();
+            return (b.ours ? "your " + fortified : fortified + "enemy ") + which(b) + " stronghold";
         }
         std::string capital(std::string s)
         {
@@ -705,6 +709,15 @@ namespace sc3a::chronicles
             const std::string type = ", " + unitType(u32(u.address + 0xDC)) + ".";
             if (const size_t at = panel.find(type); !u.ours && at != std::string::npos)
                 panel.erase(at, type.size() - 1);
+            return panel;
+        }
+
+        // The panel of a stronghold without its level, "GRANDALL. Durability ..." for "Level 3, GRANDALL. Durability ...": the name has it, or it isn't told.
+        std::string withoutLevel(const Base &b, std::string panel)
+        {
+            const std::string level = "Level " + std::to_string(b.level);
+            if (panel.compare(0, level.size() + 2, level + ", ") == 0 || panel.compare(0, level.size() + 2, level + ". ") == 0)
+                panel.erase(0, level.size() + 2);
             return panel;
         }
 
@@ -752,7 +765,7 @@ namespace sc3a::chronicles
             for (size_t k = 0; k < count; ++k)
             {
                 std::string name = baseName(*ends[k].second);
-                if (count > 1) // "your north and enemy east strongholds"
+                if (count > 1)
                     name.resize(name.size() - std::string(" stronghold").size());
                 out += (k == 0 ? "" : k + 1 == count ? " and " : ", ") + name;
             }
@@ -816,7 +829,7 @@ namespace sc3a::chronicles
             return {};
         }
 
-        // "Up to the enemy main stronghold, down to your main stronghold."
+        // "Up to enemy main stronghold, down to your main stronghold."
         std::string roadsFrom(const Field &f, uint32_t id)
         {
             std::string out;
@@ -966,9 +979,10 @@ namespace sc3a::chronicles
             return b.inside == 0 ? "Empty." : b.inside == 1 ? "1 unit inside." : std::to_string(b.inside) + " units inside.";
         }
 
-        std::string stateOf(const Base &b)
+        // level: behind a name that tells it when it is fortified: "Level 1" when it isn't.
+        std::string stateOf(const Base &b, bool level = false)
         {
-            return (b.mission.empty() ? std::string() : b.mission + ". ") + "Level " + std::to_string(b.level) + ". Durability " + std::to_string(b.durability) + "/" + std::to_string(b.most) +
+            return (b.mission.empty() ? std::string() : b.mission + ". ") + (level && b.level < 2 ? "Level " + std::to_string(b.level) + ". " : std::string()) + "Durability " + std::to_string(b.durability) + "/" + std::to_string(b.most) +
                    ". " + insideOf(b);
         }
 
@@ -1049,11 +1063,11 @@ namespace sc3a::chronicles
                 for (const Base &b : f.bases)
                     if (b.ours == ours && (b.main || b.bridge))
                     {
-                        const std::string one = "the " + which(b) + " one " + (b.place == "central" ? "in the center" : "in the " + b.place);
+                        const std::string one = which(b) + " in " + (b.place == "central" ? "center" : b.place); // "main in south"
                         main = main.empty() ? one : b.main ? one + ", " + main : main + ", " + one;
                     }
                     else if (b.ours == ours)
-                        list += (list.empty() ? "" : ", ") + b.place + b.number;
+                        list += (list.empty() ? "" : ", ") + which(b);
                 if (!main.empty())
                     list = main + (list.empty() ? "" : ", ") + list;
                 if (!list.empty())
@@ -1320,16 +1334,16 @@ namespace sc3a::chronicles
         }
 
         // A point of the road to stop at on a route too long for one move, "the fork at 18, 63" (the user, 2026-12-30): the last fork one move gets to, easy
-        // to find, or the last point of all when that saves a move. "" when a stronghold of the enemy's has to fall on the way, or when it leaves no less
+        // to find, or the last point of all when that saves a move. Its place in the route; 0, where the route starts, when a stronghold of the enemy's has to fall on the way, or when it leaves no less
         // of the way than `stop`, the stronghold of ours to go to.
-        std::string stopOnRoad(const Field &f, const std::vector<uint32_t> &route, const Base *stop)
+        size_t stopOnRoad(const Field &f, const std::vector<uint32_t> &route, const Base *stop)
         {
             const size_t end = route.size() - 1, step = kMaxRoute - 1; // so many points on in one move
             if (end <= step || (stop != nullptr && !stop->ours))
-                return {};
+                return 0;
             for (size_t k = 1; k < end; ++k)
                 if (const Base *b = f.at(route[k]); b != nullptr && !b->ours)
-                    return {};
+                    return 0;
             const auto moves = [&](size_t from) { return (end - from + step - 1) / step; };
             size_t at = step;
             for (size_t k = step; k > 0 && moves(k) == moves(step); --k)
@@ -1339,7 +1353,7 @@ namespace sc3a::chronicles
                     break;
                 }
             if (f.at(route[at]) != nullptr) // one of ours: named as such
-                return {};
+                return 0;
             float left = 0;
             for (size_t k = at; k < end; ++k)
                 left += std::hypot(f.node(route[k]).x() - f.node(route[k + 1]).x(), f.node(route[k]).z() - f.node(route[k + 1]).z());
@@ -1347,10 +1361,16 @@ namespace sc3a::chronicles
             {
                 const Ways ways = waysFrom(f, stop->node);
                 if (const auto rest = ways.find(route[end]); rest != ways.end() && rest->second.first <= left)
-                    return {};
+                    return 0;
             }
+            return at;
+        }
+
+        // "fork at 18, 63"
+        std::string roadPoint(const Field &f, uint32_t node)
+        {
             const auto [west, south] = corner(f);
-            return (f.links(route[at]).size() > 2 ? "the fork at " : "the road at ") + coordinates(west, south, f.node(route[at]).x(), f.node(route[at]).z());
+            return (f.links(node).size() > 2 ? "fork at " : "road at ") + coordinates(west, south, f.node(node).x(), f.node(node).z());
         }
 
         // The units and strongholds of a side that a road leads to, nearest along the roads first; soldiers to be rescued are on ours. Units seen out on the
@@ -1468,11 +1488,25 @@ namespace sc3a::chronicles
     namespace
     {
         bool g_arrived = false;
+        std::vector<uint32_t> g_stop; // in MOVE, the route to the stop suggested for what is too far, or none
+        bool g_toStop = false;        // goToStop(), for map()
+        bool g_confirm = false;       // confirms()
+        bool g_arrival = false;       // one of our units has arrived: for contact(), a frame later
         bool g_loaded = false, g_loadedContact = false; // loaded(), for map() and for contact()
         bool g_runs = false; // timeRuns(), this frame
     }
 
     void arrive() { g_arrived = true; }
+
+    bool suggests()
+    {
+        // The cursor still on the unit, where the jump put it back.
+        return !g_stop.empty() && guest::usaDisc() && u32(kRoute + 0x10) == 3 && u32(kRoute + 0x20) == g_stop.front() && u16(kRoute + 0x2C) == g_stop.front();
+    }
+
+    void goToStop() { g_toStop = true; }
+
+    bool confirms() { return std::exchange(g_confirm, false); }
 
     void loaded() { g_loaded = g_loadedContact = true, g_ran = 0; }
 
@@ -1732,14 +1766,15 @@ namespace sc3a::chronicles
     Contact contact()
     {
         static bool here = false;                             // the map was there a frame ago
-        static std::set<std::pair<uint32_t, uint32_t>> known; // those who faced each other then: ours, the enemy's
-        static std::map<uint32_t, uint32_t> besieged;         // our strongholds the enemy attacks, or did: when last, in frames time has run
+        static std::set<std::pair<uint32_t, uint32_t>> known; // those who faced each other then: ours, the enemy's; or ours, and the stronghold attacked that it was at
+        static std::map<std::pair<uint32_t, uint32_t>, uint32_t> besieged; // the strongholds attacked, and by which unit of ours, or 0, the enemy: when last, in frames time has run
         bool map = false;
         if (guest::usaDisc())
             for (const uint32_t a : guest::tasks())
                 map = map || (u32(a + 0x4C) == kMap && u32(a + 0x68) == kUnits);
         if (g_loadedContact)
             here = g_loadedContact = false, known.clear(), besieged.clear();
+        const bool arrival = std::exchange(g_arrival, false);
         if (!map)
         {
             here = false, known.clear(), besieged.clear();
@@ -1764,22 +1799,32 @@ namespace sc3a::chronicles
             for (const uint32_t e : met[0])
                 if (faces(u, e) || faces(e, u))
                     now.emplace(u, e);
+        // One of ours at a stronghold of ours that is attacked can begin the battle too, whoever of them came first: the game's own rule for its menu (0x2C4F58).
+        for (uint32_t b = kBases; b < kBases + kMaxBases * kBaseSize && guest::isPointer(u32(b)); b += kBaseSize)
+            if (u32(b + 0x30) == 0 && std::any_of(met[0].begin(), met[0].end(), [&](uint32_t e) { return u16(e + 0x34) == kStrongholds + u16(u32(b) + 0x24); }))
+                for (uint32_t u = kUnits; u < kUnits + kMaxUnits * kUnitSize; u += kUnitSize)
+                    if (u32(u + 0x20) != 0 && u32(u + 0x48) != 0 && u32(u + 0x24) == u32(b) && u8(u + 0x3A) != 0 && u8(u + 0x3A) < 6)
+                        now.emplace(u, b);
         Contact fresh;
+        fresh.arrival = arrival;
         fresh.units = std::any_of(now.begin(), now.end(), [&](const auto &pair) { return known.count(pair) == 0; });
-        // Our strongholds: as the first enemy turns to one, not for those who join it.
+        // The strongholds, ours and the enemy's: as the first enemy turns to one of ours, not for those who join it; as each of ours turns to one of theirs.
         for (uint32_t b = kBases; b < kBases + kMaxBases * kBaseSize && guest::isPointer(u32(b)); b += kBaseSize)
         {
-            if (u32(b + 0x30) != 0) // the enemy's
-            {
-                besieged.erase(b);
-                continue;
-            }
+            const bool byUs = u32(b + 0x30) != 0; // the enemy's
+            for (auto it = besieged.begin(); it != besieged.end();) // (it has changed hands)
+                it = it->first.first == b && (it->first.second != 0) != byUs ? besieged.erase(it) : std::next(it);
             const uint32_t word = kStrongholds + u16(u32(b) + 0x24);
-            if (std::none_of(met[0].begin(), met[0].end(), [&](uint32_t e) { return u16(e + 0x34) == word; }))
-                continue;
-            const auto was = besieged.find(b);
-            fresh.siege = fresh.siege || was == besieged.end() || anotherAttack(g_ran, was->second);
-            besieged[b] = g_ran;
+            for (const uint32_t u : met[byUs])
+            {
+                if (u16(u + 0x34) != word)
+                    continue;
+                const std::pair<uint32_t, uint32_t> key{b, byUs ? u : 0};
+                const auto was = besieged.find(key);
+                bool &begun = byUs ? fresh.assault : fresh.siege;
+                begun = begun || was == besieged.end() || anotherAttack(g_ran, was->second);
+                besieged[key] = g_ran;
+            }
         }
         if (!here) // as the map comes, what goes on already is no news
             fresh = {};
@@ -1793,7 +1838,7 @@ namespace sc3a::chronicles
         return guest::usaDisc() && readField(f) && f.clock != 0 && u32(f.cursor + 0x90) != 6;
     }
 
-    void map(const Page &page, bool quiet, bool listed, bool lookAround, uint32_t frame, std::vector<Say> &say)
+    void map(const Page &page, bool quiet, bool listed, bool lookAround, bool buttonHelp, uint32_t frame, std::vector<Say> &say)
     {
         static uint32_t last = 0;          // the last frame on a map
         static uint32_t opened = 0;        // the roads (their address) of the map whose strongholds were listed
@@ -1822,6 +1867,7 @@ namespace sc3a::chronicles
         };
         static std::map<uint32_t, Held> held; // the strongholds, by node
         static bool mine = false;             // the player moved the cursor last
+        static bool jumped = false;           // L1 or R1 did, on the open map
         static bool covered = false;          // a menu or a message was open over the map since the last thing said
         static std::string about;             // in a menu over the map: whose panel it is, as last said
         static uint32_t toldAt = 0;           // when what the cursor is on was last said
@@ -1831,7 +1877,7 @@ namespace sc3a::chronicles
         if (!guest::usaDisc() || !readField(f))
             return;
         if (frame - last > 30 || frame < last || g_loaded) // another map, back from a fight, or a save state
-            target.clear(), panel.clear(), doing.clear(), held.clear(), choosing = covered = mine = false, steady = rest = 0;
+            target.clear(), panel.clear(), doing.clear(), held.clear(), choosing = covered = mine = false, steady = rest = 0, g_stop.clear();
         if (g_arrived) // what is around an empty spot too, though nobody moved to it just now
             target.clear(), lastAround.clear(), choosing = false, mine = true;
         g_arrived = g_loaded = false;
@@ -1840,6 +1886,7 @@ namespace sc3a::chronicles
         static uint32_t lastButtons = 0; // the controllers' buttons, a frame ago
         const uint32_t buttons = guest::held(), pressed = buttons & ~lastButtons;
         lastButtons = buttons;
+        const bool toStop = std::exchange(g_toStop, false);
         if (f.clock == 0 || u32(f.cursor + 0x90) == 6) // the map is shown, but not the player's yet (or a story's)
             return;
 
@@ -1891,6 +1938,7 @@ namespace sc3a::chronicles
                 else if (u.state < 3 && state == 3 && u.destination == kNoNode)
                 {
                     const std::string at = whereIs(f, u);
+                    g_arrival = true;
                     say.push_back({u.name + " has arrived." + (at.empty() ? "" : " " + at), false});
                 }
             }
@@ -1909,11 +1957,11 @@ namespace sc3a::chronicles
             Held &h = was->second;
             const std::string name = which(b) + " stronghold";
             if (h.ours != b.ours)
-                say.push_back({"The " + h.name + (b.ours ? " is yours." : " is lost."), false});
+                say.push_back({capital(h.name) + (b.ours ? " is yours." : " is lost."), false});
             else if (b.ours && b.durability < h.durability)
             {
                 if (h.attacked == 0 || anotherAttack(f.clock, h.attacked)) // it loses some every second: once for an attack
-                    say.push_back({"Your " + name + " is under attack.", false});
+                    say.push_back({capital(baseName(b)) + " is under attack.", false});
                 h.attacked = f.clock;
             }
             h.ours = b.ours, h.durability = b.durability, h.name = name;
@@ -1931,6 +1979,18 @@ namespace sc3a::chronicles
             static uint32_t picked[2] = {kNoNode, kNoNode}; // what was last jumped to, enemy and ours
             if (!choosing)
                 picked[0] = picked[1] = kNoNode;
+            // Circle: the route to the stop just suggested, the one nearer to what was too far, and then the game takes Circle as ever: the unit sets out (the user,
+            // 2027-01-02). Until the cursor is steered, or jumps.
+            if (!choosing || !suggests())
+                g_stop.clear();
+            if (quiet && toStop && !g_stop.empty())
+            {
+                layRoute(f, g_stop);
+                routeEnd = routeSeen = g_stop.back();
+                g_stop.clear();
+                covered = g_confirm = true;
+                return;
+            }
             if (const uint32_t press = pressed & kJumps; quiet && press != 0)
             {
                 const bool ours = (press & (kL2 | kR2)) == 0, back = (press & (ours ? kL1 : kL2)) != 0;
@@ -1938,6 +1998,7 @@ namespace sc3a::chronicles
                 const std::vector<Target> list = targets(f, start, ours);
                 choosing = covered = true;
                 routeEnd = routeSeen = end;
+                g_stop.clear();
                 if (list.empty())
                 {
                     say.push_back({ours ? "Nothing else of yours to go to." : "Nothing of the enemy's to go to.", true});
@@ -1956,7 +2017,7 @@ namespace sc3a::chronicles
                 if (to.what >= kBase)
                 {
                     const Base &b = f.bases[to.what - kBase];
-                    name = baseName(b), details = stateOf(b), x = b.x, z = b.z;
+                    name = baseName(b, true), details = stateOf(b, true), x = b.x, z = b.z;
                 }
                 else
                 {
@@ -1971,13 +2032,18 @@ namespace sc3a::chronicles
                 if (tooFar)
                 {
                     const Base *first = firstStop(f, start, to.node);
-                    const std::string road = stopOnRoad(f, to.route, first);
+                    const size_t on = stopOnRoad(f, to.route, first);
+                    const std::string road = on == 0 ? std::string() : "the " + roadPoint(f, to.route[on]);
+                    if (on != 0) // it leaves less of the way than the stronghold, or there is none
+                        g_stop.assign(to.route.begin(), to.route.begin() + static_cast<std::ptrdiff_t>(on) + 1);
+                    else if (first != nullptr)
+                        g_stop = routeTo(waysFrom(f, start), first->node);
                     stop = "Too far for one move";
                     if (first != nullptr)
                         stop += ": go to " + baseName(*first) + " first" + (road.empty() ? "" : ", or closer, to " + road);
                     else if (!road.empty())
                         stop += ": go to " + road + " first";
-                    stop += ". ";
+                    stop += g_stop.empty() || !buttonHelp ? ". " : ". Circle: Go there. ";
                 }
                 say.push_back({capital(name) + ". Distance " + std::to_string(std::lround(far)) + ". " + stop + details + through(f, to.route), true});
                 return;
@@ -2021,7 +2087,10 @@ namespace sc3a::chronicles
         lastX = x, lastZ = z;
         // Who moved it: the player (1, or 2 for L1 and R1), or the game, which takes it to what happens (the others; 0 at rest).
         if (const uint32_t how = u32(f.cursor + 0x90); how != 0)
+        {
             mine = how == 1 && (mine || dpad()); // (1 too when the game brings it back, after a battle or MOVE)
+            jumped = how == 2;
+        }
         const std::string now = page.name + "|" + page.panel;
         steady = now == seen ? steady + 1 : 0;
         seen = now;
@@ -2077,7 +2146,11 @@ namespace sc3a::chronicles
                 text = withSide(u, page.name) + ". " + withoutType(u, page.panel) + " " + where;
             }
             else if (kind == 2 && index < f.bases.size())
-                text = capital(baseName(f.bases[index])) + ". " + page.panel + " " + insideOf(f.bases[index]);
+            {
+                const Base &b = f.bases[index];
+                const bool level = jumped && on != target; // (not when a window over it closes)
+                text = capital(baseName(b, level)) + ". " + (level && b.level < 2 ? page.panel : withoutLevel(b, page.panel)) + " " + insideOf(b);
+            }
             else
                 text = page.name + ". " + page.panel;
         }
