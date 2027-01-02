@@ -9,7 +9,7 @@ namespace sc3a::shop
     namespace
     {
         constexpr uint32_t kShop = 0x5893B0; // the counter's task: +0x6C the item, +0x79 the counter, +0x82 the tab,
-                                             // +0x91 8 in a list or its question (the item stays behind in the menu)
+                                             // +0x89, +0x8A and +0x8B the row in each of the items' three lists, +0x91 8 in a list or its question (the item stays behind in the menu)
 
         // The Armor Shop's tabs, seen in what they list and in their pictures: a chest, legs, a helmet, then a woman's.
         const char *const kArmorTabs[] = {"Men, upper body", "Men, lower body", "Men, head",
@@ -47,7 +47,11 @@ namespace sc3a::shop
             s.known = true;
             s.counter = static_cast<Counter>(counter);
             if (guest::u8(t + 0x91) == 8)
+            {
                 s.item = static_cast<int32_t>(guest::u32(t + 0x6C));
+                if (s.counter == Counter::Items && tab < 3)
+                    s.row = guest::u8(t + 0x89 + tab);
+            }
             if (s.counter == Counter::Armor && s.item >= 0 && tab < 6)
                 s.tab = kArmorTabs[tab];
         }

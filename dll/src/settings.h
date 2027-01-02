@@ -24,6 +24,7 @@ namespace sc3a::settings
         HealthReport,    // on: Verbose ("TAKI, 200."), off: Brief ("200")
         QuickTimeHandicap, // frames before a quick-time prompt's buttons are drawn that they are read
         UnitSpeechDelay,   // milliseconds that Chronicles' map is held after L1 or R1 (chronicles::hold())
+        SaleStatusFirst,   // the Shop: "Sold out." or "Not enough gold." before the item, not after its price
         UiSounds,
         Ambience, // the volume of the stages' own sounds: 12 is the game's own
         MySide,    // "My Side", when two people play (cues.cpp, mine()): on: player 2's, off: player 1's

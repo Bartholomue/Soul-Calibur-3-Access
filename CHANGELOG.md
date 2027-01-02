@@ -11,6 +11,46 @@ Unreleased; `tools/make_dist.sh` moves nothing by itself and refuses to build wh
 
 ## [Unreleased]
 
+## [1.0.2] - 2027-01-02
+
+### In short
+- Character select: the costume is now said with every character: "LIZARDMAN. COSTUME 1." Before, it was left out when the character before had the same one.
+- Versus: the two characters it opens on are read in order: "ZASALAMEL. COSTUME 1. TIRA. COSTUME 2."
+- Versus: when both players have the list of bonus characters open, or one has it while the other chooses a weapon, each player's moves are now read. Before, player 2's were mostly silent.
+- The menu START opens while you choose a weapon is now read row by row, as it is over the characters.
+- Shop: L3 says how much gold you have.
+- Shop: rows with the same name, such as "Custom Character +1", are now each read as you move to them.
+- Colors have precise names in Character Creation and in Standard Character Color Edit: "dark red", "rich red", "pale rose", "very pale pink". Before, many places of the palette had the same name. The descriptions of custom characters use short ones: "very dark royal blue", "rose".
+- Color palettes: L3 opens a Color List, every color by name, in groups such as Red or Blue. Up and Down choose the color, Left and Right a darker or lighter shade of it, L1 and R1 jump between the groups, Cross or Circle takes it.
+- A new option on the Verbosity page, Sale Status First (off at first): "Sold out. Defender: 11200" in place of "Defender: 11200, sold out".
+- Character Creation: a thing with two colors now has both read, each by its number: "Hair 1: black", "Hair 2: red", where 2 is the band of a ponytail. Before, the second was silent, or read as the first.
+- Character Creation: G or R3 on a row now tells what the row is for, as "Upper Torso" means the outer layer, not the upper part: "Outer layer of the body: vests, armor and coats." On the Colors page it also names the thing you wear there, and which part of it each color is on: "Ponytail: the band around the ponytail."
+- Standard Character Color Edit: many colors were called by a neighbor's name, more so from green to pink. Now they have their own.
+
+### Added
+- **The context key tells the layer of each row in Character Creation**, before the description of the thing worn: "Inner layer of the body, next to the skin" (Lower Torso), "Middle layer" (Mid Torso), "Outer layer" (Upper Torso), the same for Lower and Upper Legs, and what goes in Mask, Chin, Arms, Neck, Waist, Shins and Feet; on an empty row too. Head, Hair, Shoulders and Socks say what they are by themselves (`layer()` in `creator.cpp`).
+- **The context key on the Colors page** names the thing worn, which the page doesn't show, and for the 91 things with two colors what each is on: "Magician's Coat: the collar and the lining. Outer layer of the body: vests, armor and coats." Before, it said only the alignment and the temperament there (`aboutColour()`, `looks_portions.inc`).
+- **L3 in the Shop says the gold**, "Gold: 63750", in its menus, lists and questions, on the USA disc. The game shows no use for L3 there, and doesn't get it (`keys::What::Gold`).
+- **The Color List: L3 in the palette of Character Creation and of Standard Character Color Edit** (USA disc). Its 61 colors by our names (36 for the skin, which is named as the body shows it), with the sounds of our settings menu. They are in groups (Red, Orange, Yellow, Green, Cyan, Blue, Purple, Pink, Brown, Gray, for the skin also Skin tones). Up and Down go through the colors, each in its plain shade; L1 and R1 to the
+  first color of another group; Left and Right through its shades, from dark to light ("deep red, rich red, strong red, red"). Cross or Circle
+  takes the color: the palette's cursor goes there by the game's own step, and Cross keeps it as ever. Triangle or Square cancels. In Standard Character Color Edit L3 hid the menu from the palette too: there it is now held for a second (`colors.cpp`, `creator::take()`).
+- **Sale Status First** (Verbosity, off by default): "Sold out." or "Not enough gold." before the item's name and price, and before the Armor Shop's tab when that is said with it (`takeStatus()`).
+
+### Changed
+- **Every shade of the palette has a name of its own**, hue and intensity: "very pale pink, 35, 14", "very pale rose, 36, 14", "very pale salmon, 2, 14" were all "pale pink". 948 of the 972 places are told apart by words; the rest, all grays or nearly so, have a letter besides, A the darker: "gray (A)". Skin colors say what they lean to ("slightly golden light tan"), and more of them need a letter, as they look nearly the same on the body (`colors::named()`).
+- **The descriptions of custom characters name the same hues, in short**, with "dark", "very dark", "light" or "pale" at most: "In ultramarine blue: Warrior's Robe. In dark ultramarine blue: Leather Pants." Before, both were "dark blue" (`colors::brief()`).
+
+### Fixed
+- **Standard Character Color Edit named many colors as a neighbor of theirs**: 432 of the 972 places of its palette. The game keeps the hue as a number from 0 to 6, and it was read as radians (`costumeColour()`).
+- **Two descriptions of women's clothes**: the Fur Bustier has a strap, over the left shoulder, and the Prayer Pants aren't plain, but have a stripe and a row of points around the hems.
+- **Character Creation, Colors: the second color of a thing with two was never read.** 91 things have two (21 of the men's, 70 of the women's: hairstyles, glasses, hats, clothes, boots and others). Moving to it said nothing, or the first color again under the same name; its palette was silent, and a color taken for it from the Color List would have been put back. Now "Hair 1" and "Hair 2", as the screen has them, each with its own color (`swatch()` in `creator.cpp`).
+- **Shop: moving between rows with the same name said nothing**, such as the Items Shop's several "Custom Character +1". They are one item to the game, so the move is now told by the list's own row (`shop::State::row`), and the price and "sold out" are read from the row selected, not from another of the same name. One of them bought no longer makes the next one "sold out" when it is only too dear (`ownedRow()`).
+- **Character select: the costume was said with some characters and not with others.** "COSTUME 1" stays on the screen from one character to the next, so it passed for old text; it was only said when it had changed, or after something without a costume (an empty slot, a memory card, a weapon). Now it is said behind every name, in the list of bonus characters too (`newCharacter` in `announce()`).
+- **Versus opened with "ZASALAMEL. COSTUME 1 COSTUME 2 TIRA"**: player 2's costume came before their name. Now "ZASALAMEL. COSTUME 1. TIRA. COSTUME 2". START's menu closed again reads them so too.
+- **The menu START opens at the character select was sometimes read as "CLOSE" alone**, and nothing was said as it closed: "1P PAUSE" flashes, and the menu could open while it was off. Now it is always "1P PAUSE. CLOSE", or "2P PAUSE", from the game's own record of who opened it (`startMenu()`).
+- **The same menu opened while choosing a weapon could not be used by ear:** all its rows were read at once, and then none as you moved, only some of the help. Now it reads like any menu: "BATTLE COUNT 1P: 3. Set number of battles." As it closes, the weapon is said again (`weaponSelect()`).
+- **Versus: with both players in the list of bonus characters, player 2's moves said nothing**, or both rows as one ("ARTHUR: REVENANT"), and player 1's came up to a second late. Beside a player who was choosing a weapon, the list was read three names at a time, and only as it scrolled. Now it is whoever moved: "REVENANT. COSTUME 2" (`bonusLists()` in `screen.cpp`).
+
 ## [1.0.1] - 2026-12-31
 
 ### In short

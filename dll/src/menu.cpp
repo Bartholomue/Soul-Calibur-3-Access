@@ -77,6 +77,9 @@ namespace sc3a::menu
             {settings::UnitSpeechDelay, "Unit Speech Delay", nullptr,
              "A handicap override, unless it is 0: how long time stands still on the map of Chronicles of the Sword when L1 or R1 takes you to one of your units, "
              "so that you can hear about it. Each press of L1 or R1 starts it anew, and the game's other buttons end it. From 0 to 5000 milliseconds, in steps of 250; 0 is off."},
+            {settings::SaleStatusFirst, "Sale Status First",
+             "In the Shop, an item that can't be bought is read as its name and price, then sold out or not enough gold.",
+             "In the Shop, an item that can't be bought is read as Sold out or Not enough gold first, then its name and price."},
         };
         // The same for both fighters: describe() puts in whose it is for #.
         constexpr const char *kAttackWords =
@@ -244,7 +247,8 @@ namespace sc3a::menu
         bool second(Option o) { return o == settings::OpponentAttacks || o == settings::OpponentPosture || o == settings::OpponentHealth; }
 
         // A switch that is on or off, not a description that is Automatic or Manual.
-        bool onOff(Option option) { return option == settings::ButtonsInterrupt || option == settings::ButtonHelp || option >= settings::UiSounds; }
+        bool onOff(Option option) { return option == settings::ButtonsInterrupt || option == settings::ButtonHelp || option == settings::SaleStatusFirst ||
+                                                   option >= settings::UiSounds; }
 
         int wrapped(int n, int count) { return ((n % count) + count) % count; }
         const Entry &entry() { return kPages[g_page].entries[g_row]; } // not while learning()

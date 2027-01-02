@@ -21,6 +21,7 @@ namespace sc3a::shop
         bool known = false; // the rest is: in the Shop, on the USA disc
         Counter counter = Counter::Weapons;
         int item = -1;      // the game's number of the one selected in a list, its question included; -1 in the menu
+        int row = -1;       // and the row of the list it is on, at the items' counter: several can be the same item ("Custom Character +1")
         std::string tab;    // the Armor Shop's, which are pictures: "Men, upper body"
         std::string keeper; // what the keeper is saying, on one line
     };

@@ -11,6 +11,7 @@ namespace sc3a::sounds
     {
         Cursor = 1,
         Value = 2,
+        Confirm = 3, // as in Mode Select
         Open = 14,
         Close = 15,
         Page = 16,

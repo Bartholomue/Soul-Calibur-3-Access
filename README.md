@@ -85,15 +85,28 @@ In the Shop, each thing for sale is read with its price, then what the shopkeepe
 special effects and what it looks like, so you know what you are buying; on armor, what it looks like. In the Items Shop they say nothing,
 as the shopkeeper has told all there is. In a shop's menu (Buy weapons, Save...), G or R3 describes that shop's keeper. To hear armor described as you move, set Character Creation Items to Automatic. Armor's effect on alignment and
 temperament isn't shown in the Shop, only in the editor. Something you own already is read
-"sold out", and what you can't pay for is "not enough gold". Your gold is read when you enter and after each purchase ("Gold: 52550"). L1 and R1 change the tab:
+"sold out", and what you can't pay for is "not enough gold". Your gold is read when you enter and after each purchase ("Gold: 52550"), and L3 (F) says it at any time in the Shop. With Sale Status First, in the settings, "Sold out." or "Not enough gold." comes before the item's name. L1 and R1 change the tab:
 in the Armor Shop you hear whose it is, men's or women's, upper body, lower body or head.
 
 In Character Creation, the editor has four pages, changed with L1 and R1: Equipment, Colors, Face and voice, and
 Finish. Up and Down move through the rows ("Hair: Crew Cut"), and Cross opens the list for one: each thing in it is read
 with its name, and G or R3 describes it. The descriptions are ours, as the game shows only a picture. A color is read with a name and
-its two numbers in the palette ("teal, 21, 25"): the first is the column, the second the row. Choosing a ready-made outfit in
+its two numbers in the palette ("dark peacock blue, 21, 25"): the first is the column, the second the row.
+Some things have two colors, numbered: "Hair 1" is the hair, "Hair 2" the band of a ponytail.
+The names of the rows can mislead: Lower, Mid and Upper Torso are the inner, middle and outer layer of the body, and Lower Legs goes
+under Upper Legs. G or R3 on a row tells this, then what you wear there. On the Colors page it names the thing you are coloring, and when
+it has two colors, what this one is on ("Ponytail: the band around the ponytail."). Choosing a ready-made outfit in
 the All row reads what it is made of. L3 hides the menu to show your character alone ("Menu hidden. L3 brings it back."),
 and pressing it again brings the menu back, read again. Standard Character Color Edit does the same.
+
+In the palette, Left and Right change the color itself, Up and Down how light and how strong it is. The name says both: "dark red", "rich red", "red",
+"light red", "pale pink". "Muted" is a grayish one. Only where there is no word for the difference, a letter tells two apart, A the darker: "gray (A)", "gray (B)".
+That is so for some grays, and for many skin colors, which look nearly the same on the body.
+On the USA disc, L3 (F) in the palette opens the Color List: all its colors by name, in groups. Up and Down choose a color, Left and Right a darker or lighter shade of
+it ("deep red, red, light red"). L1 and R1 (Q and E) jump to another group: Red, Orange, Yellow, Green, Cyan, Blue, Purple, Pink, Brown, Gray, and for the
+skin Skin tones, where Left and Right choose what the tone leans to ("reddish tan, golden tan"). Cross or
+Circle takes the color: you are back in the palette, on that color, and Cross keeps it as always. Triangle or Square closes the list and changes nothing.
+In Standard Character Color Edit, hold L3 for a second in the palette to hide the menu; elsewhere a press does, as before.
 
 Everything a character wears also shapes their personality, which two gauges show as pictures. "Alignment" goes from
 good (a plus on the screen) to evil (a minus), and "Temperament" from lively (a sun) to quiet (a moon). G or R3 reads both
@@ -106,7 +119,7 @@ capital letters only. Afterwards choose SAVE in the first menu.
 
 Standard Character Color Edit changes the colors of the game's own characters. After the character and the weapon, A, B and C
 are three colors of the costume, read by name with their place in the palette. Cross opens the palette, the arrows move in it, and
-Cross again keeps the color. DEFAULT, FINISH and CANCEL are below. In its questions, Left goes to Yes.
+Cross again keeps the color. L3 in the palette opens the Color List here too (see above). DEFAULT, FINISH and CANCEL are below. In its questions, Left goes to Yes.
 
 In World Competition, Up and Down choose between Tournament and League. A tournament reads your next match, then the
 others of your group; Up and Down read the other groups, Left and Right the later tournaments. A league reads your next
@@ -219,6 +232,8 @@ Tab) closes them, and so does any other button of the game (START, L2, R2, L3), 
   check as the game starts. Off, none of these are read;
 
   Health Report. Verbose says the fighter's name with their health ("TAKI, 200."), Brief the number alone ("200");
+
+  Sale Status First. Off, as at first, the Shop reads an item you can't buy as "Defender: 11200, sold out"; on, as "Sold out. Defender: 11200";
 
   Quick Time Handicap, from 0 to 8 frames, 0 at first: how long before the buttons of a quick-time event appear they are read.
   More gives you more time to react; 0 reads them as they appear, as a sighted player sees them;
@@ -350,7 +365,7 @@ The folder SC3Access\Log has two new files each time you play. Their names end w
   pressed. It also has the version of the recomp, and when the game's window came to the front
 
 Send the two of the time the problem happened. None is ever deleted: delete old ones whenever you like. Both name the version of Soulcalibur III Access (you also hear it as the game starts:
-"Soulcalibur III Access 1.0.1"). Please send these files, and say the version, with a bug report. What each version changed is
+"Soulcalibur III Access 1.0.2"). Please send these files, and say the version, with a bug report. What each version changed is
 in [the changelog](CHANGELOG.md). Problems with the game itself (graphics, sound, crashes that also happen without
 Soulcalibur III Access) belong to Soulcalibur III Recomp's own GitHub page.
 

@@ -1,6 +1,7 @@
 #include "screen.h"
 #include "buttons.h"
 #include "chronicles.h"
+#include "colors.h"
 #include "competition.h"
 #include "creator.h"
 #include "cues.h"
@@ -565,6 +566,7 @@ namespace sc3a::screen
             std::vector<std::string> titles; // every font 2 text (two while screens cross-fade)
             std::string names[2];         // the character select: each player's character, or the panel they are on
             std::string weapons[2];       // and each player's weapon, once they choose one
+            std::string rows[2];          // or the one selected in the list of bonus characters, while it is open
             std::string handicaps[2];     // and each player's handicap in versus ("90%"), while they set it
             std::string handicapOf[2];    // the character it is for
             bool list = false;            // two or more items of one menu font: a focus is to be expected
@@ -589,6 +591,7 @@ namespace sc3a::screen
             std::string prompt;           // the buttons of a quick-time event ("right G"), not among the items
             int wins[2] = {};             // Battle Theater: the matches each side has won in a row, 0 when not shown
             int shopItem = -1;            // the Shop: the game's number of the item selected
+            int shopAt = -1;              // and its row in the list
             std::string shopTab;          // and the Armor Shop's tab, a picture
             std::string about;            // all we can say of the item selected in the Shop (in its menu, of the keeper) or on EQUIP, for the context key
             bool aboutWait = false;       // it isn't all known yet
@@ -607,7 +610,12 @@ namespace sc3a::screen
         }
 
         // The colour history's key: the text on its line (three volume rows all read "12").
-        std::string colourKey(const Item &i) { return key(i) + "@" + std::to_string(static_cast<int>(std::lround(i.y / 4.0f))); }
+        // Two players' lists of bonus characters have the same names side by side: player 2's are marked, or the two passed for one that flickers.
+        std::string colourKey(const Item &i)
+        {
+            const bool second = g_select.on && i.kind == Kind::Text && i.font == 1 && i.x >= 320.0f && i.y > 110.0f;
+            return key(i) + "@" + std::to_string(static_cast<int>(std::lround(i.y / 4.0f))) + (second ? ">" : "");
+        }
 
         bool pulsing(const std::string &k)
         {
@@ -693,10 +701,17 @@ namespace sc3a::screen
         }
 
         // The item the focus names: a menu item of the text renderer, else a dialog's choice.
+        bool shopRest(const Item &i); // (below)
+
         const Item *focusItem(const std::vector<Item> &items, const std::string &focus)
         {
             if (focus.empty())
                 return nullptr;
+            // The Shop's rows with the same words ("Custom Character +1", several of them): the one that isn't at rest.
+            if (g_shop.item >= 0)
+                for (const Item &i : items)
+                    if (i.kind == Kind::Text && i.font == 0 && i.text == focus && !shopRest(i))
+                        return &i;
             // Not the title of the same words while there is a row: back from the Shop's menu to Mode Select the title "Shop" still fades out
             // beside "MODE SELECT", passed for the row, and the two for a dialog's choices, so every row was read.
             const Item *title = nullptr;
@@ -938,7 +953,7 @@ namespace sc3a::screen
         {
             const Item *f = nullptr;
             for (const Item &i : items)
-                if (i.kind == Kind::Text && i.text == focus)
+                if (i.kind == Kind::Text && i.text == focus && (f == nullptr || g_shop.item < 0 || !shopRest(i)))
                     f = &i;
             if (f == nullptr || !choiceRow(items, *f).empty())
                 return {}; // a dialog's "Yes   No": the other choice is no value (the Shop's memory card said "Yes: No")
@@ -2049,6 +2064,8 @@ namespace sc3a::screen
                 if (i.kind != Kind::Label || i.hint || !p.choosing || p.weapon < 0 || std::fabs(i.y - 242.0f) > 4.0f)
                     continue;
                 i.text += select::ownWeapon(i.text, p.weapon);
+                if (!s.startMenu.empty())
+                    continue; // START's menu is over it, and has the selection: the weapon is said again as it closes
                 s.weapons[side(i)] = i.text;
                 s.weapon = true;
             }
@@ -2066,6 +2083,55 @@ namespace sc3a::screen
             effectsPanel(texts);
             if (s.weapon && std::any_of(texts.begin(), texts.end(), [](const Item &i) { return i.text == kWeaponBanner; }))
                 s.title = kWeaponBanner;
+        }
+
+        // What a player is on, beside another who is in the list of bonus characters: a row of that list, or a weapon.
+        const std::string &inHand(const Screen &s, size_t k) { return s.rows[k].empty() ? s.weapons[k] : s.rows[k]; }
+        bool besideList(const Screen &s) { return !(s.rows[0].empty() && s.rows[1].empty()) && !inHand(s, 0).empty() && !inHand(s, 1).empty(); }
+
+        // The list of bonus characters, one for each player in versus. Two of them, or one beside the other player's weapon: the general rules
+        // know one selection, and player 2's moves were silent. The selection is that of the one who has moved, else the one last said.
+        void bonusLists(Screen &s, const std::vector<Item> &texts)
+        {
+            if (!choosing() || !s.startMenu.empty())
+                return;
+            for (size_t k = 0; k < 2; ++k)
+            {
+                const select::Player &p = g_select.player[k];
+                if (!p.choosing || p.weapon >= 0 || p.slot != select::kBonusSlot)
+                    continue;
+                const Item *row = nullptr; // the only one that isn't in the grey of a row at rest
+                int lit = 0;
+                bool drawn = false, focused = false;
+                for (const Item &i : texts)
+                    if (i.kind == Kind::Text && i.font == 1 && side(i) == k && i.y > 110.0f && i.y < 240.0f && !black(i.rgba))
+                    {
+                        drawn = true, focused = focused || i.text == s.focus;
+                        if ((i.rgba & 0xFFFFFFu) != 0x707070u)
+                            row = &i, ++lit;
+                    }
+                if (lit == 1)
+                    s.rows[k] = row->text;
+                else if (drawn)
+                    s.rows[k] = focused ? s.focus : g_shown.rows[k];
+            }
+            if (!besideList(s))
+                return;
+            if (inHand(s, 0) != inHand(g_shown, 0))
+                s.focus = inHand(s, 0);
+            else if (inHand(s, 1) != inHand(g_shown, 1) || g_shown.focus == inHand(s, 1))
+                s.focus = inHand(s, 1);
+            else
+                s.focus = inHand(s, 0);
+            s.focusValue.clear();
+        }
+
+        // In such a list beside the other player: the selection is another, though the words can be those of the other's row.
+        bool listMoved(const Screen &now, const Screen &before)
+        {
+            if (!besideList(now))
+                return false;
+            return (now.rows[0] == now.focus && before.rows[0] != now.focus) || (now.rows[1] == now.focus && before.rows[1] != now.focus);
         }
 
         // The stage select (the scene of the character select, once both have chosen): the stage under the cursor is the
@@ -2256,7 +2322,7 @@ namespace sc3a::screen
         // what each thing is, and there is no more to it: the context key says nothing there (the user, 2026-12-18).
         void shopItem(Screen &s, std::vector<Item> &texts)
         {
-            s.shopItem = g_shop.item, s.shopTab = g_shop.tab;
+            s.shopItem = g_shop.item, s.shopAt = g_shop.row, s.shopTab = g_shop.tab;
             static int item = -1;
             static bool asked = false; // "Is this what you're looking for?" since it was selected: described already
             if (g_shop.item != item)
@@ -2455,7 +2521,10 @@ namespace sc3a::screen
         // by having been dim while they could pay for it, or by their gold going down by its price (USA; elsewhere the gold
         // isn't known, and dim is "sold out").
         constexpr uint32_t kGold = 0x4ED894; // at once: the number on the screen counts down to it
-        std::set<std::string> g_owned;       // rows of the Shop, as "name: price"
+        std::set<std::string> g_owned;       // rows of the Shop, as ownedRow() has them
+
+        // "name: price", and at the items' counter the row in its list: one "Custom Character +1" can be owned, and the next not.
+        std::string ownedRow(const std::string &name, const std::string &price, int place) { return name + ": " + price + (place < 0 ? "" : " in row " + std::to_string(place)); }
 
         void shopStock(const std::vector<Item> &texts)
         {
@@ -2467,6 +2536,9 @@ namespace sc3a::screen
                 g_owned.clear(), row.clear(), gold = price = 0;
                 return;
             }
+            static int place = -1; // the row in the list. The list is drawn a frame after it changes: until then its rows are not known
+            const bool settled = place == g_shop.row;
+            place = g_shop.row;
             if (!guest::usaDisc())
                 return;
             const uint32_t now = u32(kGold);
@@ -2474,18 +2546,26 @@ namespace sc3a::screen
                 g_owned.insert(row);
             const bool same = now == gold; // (the rows are drawn anew a frame after it changes)
             gold = now;
+            if (!settled)
+                return;
+            const auto selected = std::find_if(texts.begin(), texts.end(), [](const Item &i) { return i.kind == Kind::Text && i.font == 0 && std::fabs(i.x - 48.0f) <= 4.0f && !shopRest(i); });
+            if (place >= 0 && selected == texts.end())
+                return;
             for (const Item &i : texts)
                 for (const Item &v : texts)
                     if (i.kind == Kind::Text && v.kind == Kind::Text && i.font == 0 && v.font == 0 && std::fabs(i.x - 48.0f) <= 4.0f &&
                         std::fabs(v.x - 330.0f) <= 60.0f && std::fabs(v.y - i.y) <= 2.0f && number(v.text) && v.text.size() < 9)
                     {
                         const uint32_t cost = static_cast<uint32_t>(std::stoul(v.text));
+                        const int at = place < 0 ? -1 : place + static_cast<int>(std::lround((i.y - selected->y) / 20.0f)); // (the rows are 20 apart)
                         if (dim(i) && same && cost <= now)
-                            g_owned.insert(i.text + ": " + v.text);
-                        if (i.text == g_shown.focus)
-                            row = i.text + ": " + v.text, price = cost;
+                            g_owned.insert(ownedRow(i.text, v.text, at));
+                        if (i.text == g_shown.focus && at == place)
+                            row = ownedRow(i.text, v.text, at), price = cost;
                     }
         }
+
+        constexpr const char *kSoldOut = "sold out", *kTooDear = "not enough gold";
 
         // The Shop: "sold out" or "not enough gold" after the price of a selected row that is drawn dim.
         void soldOut(const std::vector<Item> &texts, const std::string &focus, std::string &value)
@@ -2494,9 +2574,25 @@ namespace sc3a::screen
             if (f == nullptr || f->kind != Kind::Text || !dim(*f))
                 return;
             const bool dear = guest::usaDisc() && number(value) && value.size() < 9 && std::stoul(value) > u32(kGold) &&
-                              g_owned.count(focus + ": " + value) == 0;
-            const std::string why = dear ? "not enough gold" : "sold out";
+                              g_owned.count(ownedRow(focus, value, g_shop.row)) == 0;
+            const std::string why = dear ? kTooDear : kSoldOut;
             value += value.empty() ? why : ", " + why;
+        }
+
+        // Takes what soldOut() added off a row's value, and gives it as a sentence of its own; "" for a row that can be bought.
+        std::string takeStatus(std::string &value)
+        {
+            for (const std::string why : {kSoldOut, kTooDear})
+                if (value.size() >= why.size() && value.compare(value.size() - why.size(), why.size(), why) == 0)
+                {
+                    value.erase(value.size() - why.size());
+                    if (value.size() >= 2 && value.compare(value.size() - 2, 2, ", ") == 0)
+                        value.erase(value.size() - 2);
+                    std::string out = why + ".";
+                    out[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(out[0])));
+                    return out;
+                }
+            return {};
         }
 
         // Chronicles' BATTLE RESULT (in the fight's scene, 8): its table as one sentence.
@@ -2627,14 +2723,18 @@ namespace sc3a::screen
 
         // The menu START opens over the character select: its heading, "BATTLE THEATER", or the "1P PAUSE" that flashes at the top. The
         // character's name is drawn under it and was taken for the title; "1P PAUSE" was said twice. Empty when it isn't open.
+        // Opened while "1P PAUSE" was blinked off, it was "CLOSE" alone: whose it is, the game tells (USA; docs/GAME.md, "The pause menu's windows").
         std::string startMenu(std::vector<Item> &texts)
         {
+            constexpr uint32_t kPaused = 0x4ED71C; // 1 while player 1's is open, and behind it player 2's
             static std::string pause;
             if (!choosing())
             {
                 pause.clear();
                 return {};
             }
+            if (guest::usaDisc())
+                pause = u32(kPaused) == 1 ? "1P PAUSE" : u32(kPaused + 4) == 1 ? "2P PAUSE" : "";
             std::string heading;
             bool open = false;
             for (size_t k = texts.size(); k-- > 0;)
@@ -2871,7 +2971,7 @@ namespace sc3a::screen
             else if (g_scene == missions::kScene) // the box's difficulty, drawn before the title and after it
                 texts.erase(std::remove_if(texts.begin(), texts.end(), [](const Item &i) { return i.text == "EASY" || i.text == "NORMAL" || i.text == "HARD"; }), texts.end());
             if (g_select.on)
-                weaponSelect(s, texts);
+                weaponSelect(s, texts), bonusLists(s, texts);
             if (g_scene == kSelectScene && !choosing())
                 stageSelect(s, texts);
             museumTexts(s, texts);
@@ -2902,6 +3002,10 @@ namespace sc3a::screen
         std::string signature(const Screen &s)
         {
             std::string out = s.focus + "|" + s.focusValue + "|";
+            if (s.shopAt >= 0) // (rows of the Shop with the same words and price: another row all the same)
+                out += std::to_string(s.shopAt) + "|";
+            if (besideList(s)) // (one player has come to the row that the other is on)
+                out += s.rows[0] + "|" + s.rows[1] + "|";
             for (const auto &k : s.keys)
                 out += k + "\x1F";
             return out;
@@ -3041,6 +3145,7 @@ namespace sc3a::screen
             bool newFocus = (now.focus != before.focus || movedOn(now, before)) && !now.focus.empty();
             if (movedOn(now, before))
                 g_lastFirst.clear();
+            const bool inBonusList = listMoved(now, before);
             // A weapon likewise: not the other player's, when one has gone back to the characters.
             if (now.weapon)
             {
@@ -3051,7 +3156,13 @@ namespace sc3a::screen
                 if (newFocus)
                     g_lastFirst.clear();
             }
-            const std::string focusLine = now.focus + (now.focusValue.empty() ? "" : ": " + now.focusValue);
+            if (inBonusList)
+                newFocus = true, g_lastFirst.clear();
+            // Sale Status First: "Sold out. Defender: 11200", the status ahead of all else on the line.
+            std::string status, shownValue = now.focusValue;
+            if (g_scene == kShopScene && settings::on(settings::SaleStatusFirst))
+                status = takeStatus(shownValue);
+            const std::string focusLine = now.focus + (shownValue.empty() ? "" : ": " + shownValue);
             // The focus is a menu item of the text renderer, or one of a dialog's choices (labels stacked, or text side
             // by side). A dialog that has just opened says its question before the choice ("Return to the Title
             // Screen." / "No"), even when the menu's help said the same words a moment ago.
@@ -3142,10 +3253,15 @@ namespace sc3a::screen
             if (!branch.empty())
                 first += (first.empty() ? "" : " ") + branch, because("choices");
             // (A heading that fades in after the rows: its focus again. Not behind a character: the focus is the other player's.)
-            if ((newFocus || (newTitle && !named && !now.weapon) || !branch.empty()) && !now.focus.empty())
+            // START's menu has closed over one player's weapon and the other's character: "Kafziel 1P. TIRA. COSTUME 2", or the weapon passed for Tira's.
+            if (newTitle && named && now.weapon && newFocus && !before.startMenu.empty())
+                first = focusLine + ". " + first, because("selected row");
+            else if ((newFocus || (newTitle && !named && !now.weapon) || !branch.empty()) && !now.focus.empty())
                 first += (first.empty() ? "" : " ") + focusLine, because(dialog ? "selected choice" : "selected row");
             else if (!now.focus.empty() && now.focusValue != before.focusValue && !now.focusValue.empty())
-                first = now.focusValue, why = "changed value"; // Left/Right changed the setting
+                first = shownValue, why = "changed value"; // Left/Right changed the setting
+            if (!status.empty() && !first.empty()) // (a changed value too: the whole line, the name behind the status)
+                first = status + " " + (why == "changed value" ? focusLine : first);
             // New text: not seen in the last stable screen, not the title, not a menu item of the focus's list (only the
             // selected item of a list is read), not a dialog's other choices or its question, not a button hint.
             std::string rest;
@@ -3226,6 +3342,21 @@ namespace sc3a::screen
             for (const Item &i : now.items)
                 order.push_back(&i);
             std::stable_partition(order.begin(), order.end(), [](const Item *i) { return speaker(*i); });
+            // The character select: a costume is said with every character, though the one before had the same. newCharacter: whose cursor
+            // has come to another, by the name over the panels or the row in the list of bonus characters.
+            bool newCharacter[2] = {false, false};
+            const auto otherRow = [&](const Item &i) { return i.kind == Kind::Text && i.font == 1 && side(i) == 1 && i.y > 110.0f && i.text == now.rows[1]; }; // player 2's, in that list
+            if (choosing())
+            {
+                const auto listed = [&](size_t k) { return !now.rows[k].empty() && now.rows[k] == now.focus; };
+                const size_t mover = !listed(0) || (listed(1) && now.rows[0] == before.rows[0]) ? 1 : 0; // (both can be on the same row of their lists)
+                for (size_t k = 0; k < 2; ++k)
+                    newCharacter[k] = (!now.names[k].empty() && now.names[k] != before.names[k]) || (newFocus && listed(k) && k == mover) ||
+                                      (!now.rows[k].empty() && besideList(now) && !before.startMenu.empty()); // (START's menu has closed over them)
+                // Two players as versus opens: player 1's costume (the title is their name), then player 2's name and costume.
+                const auto place = [&](const Item *i) { return costumeLine(*i) ? (side(*i) == 0 ? 0 : 2) : characterName(*i) || otherRow(*i) ? 1 : 3; };
+                std::stable_sort(order.begin(), order.end(), [&](const Item *a, const Item *b) { return place(a) < place(b); });
+            }
             for (const Item *each : order)
             {
                 const Item &i = *each;
@@ -3235,11 +3366,16 @@ namespace sc3a::screen
                                   std::any_of(now.items.begin(), now.items.end(), [&](const Item &o) { return o.text == i.text && versusName(o) && o.x < 320.0f; });
                 const bool elsewhere = narrated(i) && std::none_of(before.items.begin(), before.items.end(), [&](const Item &o) { return o.text == i.text && std::fabs(o.y - i.y) <= 2.0f; });
                 const bool ofFighter = nextFighter && fighterLine(i);
-                if ((before.keys.count(key(i)) && !again && !elsewhere && !ofFighter) || (i.text == now.title && !twin) || i.text == now.focus)
+                const bool costume = costumeLine(i) && newCharacter[side(i)];
+                // Player 2's name behind player 1's costume, as START's menu closes too: both were drawn under it.
+                const bool second = ((characterName(i) && side(i) == 1) || otherRow(i)) && newCharacter[0] && newCharacter[1];
+                if ((before.keys.count(key(i)) && !again && !elsewhere && !ofFighter && !costume && !second) || (i.text == now.title && !twin && !second) || (i.text == now.focus && !second))
                     continue;
                 if (now.weapon && i.text == kWeaponBanner)
                     continue; // the title as it opens, or nothing
-                if (inList(i))
+                if (besideList(now) && i.kind == Kind::Text && i.font == 1 && i.y > 110.0f && i.y < 240.0f && !now.rows[side(i)].empty() && i.text != now.rows[side(i)])
+                    continue; // the other rows of a list of bonus characters, when the focus is the other player's weapon
+                if (inList(i) && !second)
                     continue; // the focus's list: only the selected item is read
                 if (std::find(otherChoices.begin(), otherChoices.end(), &i) != otherChoices.end())
                     continue; // the dialog's other choices
@@ -3287,11 +3423,12 @@ namespace sc3a::screen
                         text = a.text + " " + i.text;
                         break;
                     }
-                if (saidLately(text) && !again && !ofFighter && !damage(i) && !speaker(i) && !silence(i) && !narrated(i) && !(now.weapon && panelText(i)))
+                if (saidLately(text) && !again && !ofFighter && !costume && !second && !damage(i) && !speaker(i) && !silence(i) && !narrated(i) && !(now.weapon && panelText(i)))
                     continue; // (only what was said before this screen: a message may have a line twice)
                 hit = hit || damage(i);
                 saying.push_back(text);
-                rest += (rest.empty() ? "" : " ") + text;
+                const bool apart = choosing() && (costumeLine(i) || characterName(i) || second) && !rest.empty() && !ended(rest, ".!?:"); // "COSTUME 1. TIRA. COSTUME 2"
+                rest += (rest.empty() ? "" : apart ? ". " : " ") + text;
             }
             for (const std::string &t : saying)
             {
@@ -3436,7 +3573,12 @@ namespace sc3a::screen
         }
 
         // Another row though its words are the same: "NO DATA" under "NO DATA" in Chronicles' briefing.
-        bool movedOn(const Screen &now, const Screen &before) { return now.place >= 0 && before.place >= 0 && now.place != before.place; }
+        // In the Shop by the list's own row: "Custom Character +1" under "Custom Character +1" is the same item, too.
+        bool movedOn(const Screen &now, const Screen &before)
+        {
+            return (now.place >= 0 && before.place >= 0 && now.place != before.place) ||
+                   (now.shopAt >= 0 && before.shopAt >= 0 && now.shopAt != before.shopAt);
+        }
 
         std::string focusKey()
         {
@@ -3517,7 +3659,7 @@ namespace sc3a::screen
                     if (i.kind != Kind::Text || side(i) != k)
                         continue;
                     if (characterName(i) ||
-                        (p.slot == select::kBonusSlot && name == nullptr && i.font == 1 && i.text == now.focus))
+                        (p.slot == select::kBonusSlot && name == nullptr && i.font == 1 && i.text == (now.rows[k].empty() ? now.focus : now.rows[k])))
                         name = &i;
                     else if (costumeLine(i))
                         costume = &i;
@@ -3528,7 +3670,7 @@ namespace sc3a::screen
                 s.name = name->text;
                 s.costume = costume == nullptr ? "" : costume->text;
                 s.ready = true;
-                s.said = shown(*name) && (costume == nullptr || shown(*costume)) && (name->font != 1 || g_shown.focus == name->text);
+                s.said = shown(*name) && (costume == nullptr || shown(*costume)) && (name->font != 1 || (now.rows[k].empty() ? g_shown.focus : g_shown.rows[k]) == name->text);
             }
         }
 
@@ -3763,6 +3905,67 @@ namespace sc3a::screen
             }
         }
 
+        // The list of the palette's colours (colors.h): what a press in it does.
+        void colorList(const keys::Event &e)
+        {
+            std::string words;
+            switch (e.what)
+            {
+            case keys::What::Press:
+                g_pressed = g_tick;
+                if (settings::on(settings::ButtonsInterrupt))
+                    speech::silence();
+                return;
+            case keys::What::Colors:
+            {
+                const creator::Palette p = creator::palette(g_scene);
+                log::line("color list opened (frame %u)", g_frame);
+                words = colors::open(guest::u16(p.cursor) + 1, guest::u16(p.cursor + 2) + 1, p.skin);
+                sounds::play(sounds::Open);
+                break;
+            }
+            case keys::What::Up:
+            case keys::What::Down:
+                words = colors::move(e.what == keys::What::Up ? -1 : 1);
+                sounds::play(sounds::Cursor);
+                break;
+            case keys::What::PageLeft:
+            case keys::What::PageRight:
+                words = colors::group(e.what == keys::What::PageLeft ? -1 : 1);
+                sounds::play(sounds::Page);
+                break;
+            case keys::What::Left:
+            case keys::What::Right:
+                words = colors::shade(e.what == keys::What::Left ? -1 : 1);
+                sounds::play(sounds::Value);
+                break;
+            case keys::What::Describe:
+            {
+                bool wait = false;
+                words = creator::about(wait); // what the context key says in the palette itself
+                break;
+            }
+            case keys::What::Take:
+            {
+                const colors::Shade s = colors::chosen();
+                log::line("color list closed, %d, %d taken (frame %u)", s.column, s.row, g_frame);
+                if (creator::take(g_scene, s.column, s.row, s.rgb))
+                    keys::send(SC3A_PAD_RIGHT);
+                sounds::play(sounds::Confirm);
+                break;
+            }
+            case keys::What::Close:
+                sounds::play(sounds::Close);
+                [[fallthrough]];
+            case keys::What::Cut:
+                log::line("color list closed (frame %u)", g_frame);
+                creator::back();
+                break;
+            default: break; // L1 and R1 do nothing
+            }
+            speech::say(words, true, "color list");
+        }
+
         void takeKeys(const Screen &now)
         {
             const bool prompt = g_prompted && g_tick - g_promptTick < 10; // it may blink
@@ -3775,10 +3978,16 @@ namespace sc3a::screen
             const bool map = !prompt && g_scene == chronicles::kScene;
             keys::hold(chronicles::hold(g_scene == chronicles::kScene, static_cast<uint32_t>(settings::value(settings::UnitSpeechDelay)) * 60 / 1000,
                                         keys::letGo() || keys::menuOpen()));
-            keys::frame(fighting, fighting && map, !prompt && fight::match(g_scene), prompt, map && now.items.empty() && chronicles::onMap());
+            keys::frame(fighting, fighting && map, !prompt && fight::match(g_scene), prompt, map && now.items.empty() && chronicles::onMap(),
+                        g_scene == kShopScene && guest::usaDisc(), creator::palette(g_scene).open);
             for (const keys::Event &e : keys::events())
             {
                 std::string words;
+                if (e.list || e.what == keys::What::Colors)
+                {
+                    colorList(e);
+                    continue;
+                }
                 switch (e.what)
                 {
                 case keys::What::Press:
@@ -3791,6 +4000,9 @@ namespace sc3a::screen
                 case keys::What::Context: g_ask[e.player] = {true, g_tick}; break;
                 case keys::What::Position:
                     speech::say(chronicles::position(now.chronicle), true, "coordinates");
+                    break;
+                case keys::What::Gold:
+                    speech::say("Gold: " + std::to_string(u32(kGold)), true, "gold");
                     break;
                 case keys::What::Health:
                     words = healthWords(e.side);
@@ -3829,6 +4041,8 @@ namespace sc3a::screen
                     sounds::play(sounds::Page);
                     break;
                 case keys::What::Describe: words = menu::describe(); break;
+                case keys::What::Colors:
+                case keys::What::Take: break; // (colorList())
                 case keys::What::Left:
                 case keys::What::Right:
                 case keys::What::Lower:
@@ -4490,9 +4704,11 @@ namespace sc3a::screen
             // Back from the weapons to the bonus characters: "COSTUME 1" is drawn 3 frames before their list.
             {
                 static int alone = 0;
-                const bool early = choosing() && now.focus.empty() && std::any_of(now.items.begin(), now.items.end(), [&](const Item &i) {
+                // (Or there is a row, of the other player's list.)
+                const bool early = choosing() && now.startMenu.empty() && std::any_of(now.items.begin(), now.items.end(), [&](const Item &i) {
                     const size_t k = side(i);
-                    return costumeLine(i) && g_select.player[k].choosing && now.names[k].empty() && now.weapons[k].empty();
+                    return costumeLine(i) && g_select.player[k].choosing && now.names[k].empty() && inHand(now, k).empty() &&
+                           (now.focus.empty() || (now.focus == now.rows[1 - k] && g_select.player[k].slot == select::kBonusSlot));
                 });
                 alone = early ? alone + 1 : 0;
                 if (early && alone < 15)
@@ -4542,7 +4758,7 @@ namespace sc3a::screen
             // A fade: wait for it, a second at most: some screens never stop (the VS screen's logo pulses its alpha,
             // with a calm frame now and then). The second counts until the screen has been calm a few frames running.
             static int unsettled = 0, calm = 0;
-            if ((g_changing > 1 && !now.blinks) || (g_fading && !menuKnown(now) && !(now.known && now.focus == g_shown.focus && g_tick - rowSaid <= 30))) // (a window and the row under it blink, each in its own time)
+            if ((g_changing > (besideList(now) ? 2 : 1) && !now.blinks) || (g_fading && !menuKnown(now) && !(now.known && now.focus == g_shown.focus && g_tick - rowSaid <= 30))) // (a window and the row under it blink, each in its own time)
             {
                 calm = 0;
                 if (unsettled < 60)
@@ -4610,9 +4826,11 @@ namespace sc3a::screen
             // New text while the selection seems not to have moved: the help changes the frame the player presses,
             // the new item starts blinking a few frames later. Hold it a moment (0.2 s at most) so the item comes first.
             // Not a costume changed with L1 or R1 in the bonus characters' list: no row is to come.
+            // Nor another row of the Shop with the same item ("Custom Character +1" under another): its words are these, blinking yet or not.
             static int held = 0;
+            const bool twin = now.shopItem >= 0 && now.shopItem == g_shown.shopItem && movedOn(now, g_shown);
             const bool costume = choosing() && g_turned != 0 && g_tick - g_turned < 40;
-            if (now.list && !now.weapon && !now.known && !costume && !now.focus.empty() && now.focus == g_shown.focus && now.focusValue == g_shown.focusValue &&
+            if (now.list && !now.weapon && !now.known && !costume && !twin && !listMoved(now, g_shown) && !now.focus.empty() && now.focus == g_shown.focus && now.focusValue == g_shown.focusValue &&
                 now.title == g_shown.title && held < 12)
             {
                 ++held;

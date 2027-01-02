@@ -1,4 +1,5 @@
 #include "creator.h"
+#include "colors.h"
 #include "guest.h"
 #include "looks.h"
 
@@ -30,6 +31,7 @@ namespace sc3a::creator
                            kPartList = 0x580790, kVoiceList = 0x580AC8, kFaceList = 0x5806D0, kPalette = 0x580EB8,
                            kNameEntry = 0x583F00, kNameCursor = 0x583A48, kSprite = 0x57F7A8,
                            kColourEdit = 0x57F148; // Standard Character Color Edit's: +0x40 2 the list, 3 the palette, 5 the menu hidden
+        constexpr uint32_t kPaletteOpen = 0xD8; // of the kPalette task, a byte: not 0 while it is open
 
         struct Look
         {
@@ -40,6 +42,15 @@ namespace sc3a::creator
         };
         constexpr Look kFemale[] = {
 #include "looks_female.inc"
+        };
+        // What each colour of a thing with two is on.
+        struct Portions
+        {
+            int gender;
+            const char *part, *name, *words[2];
+        };
+        constexpr Portions kPortions[] = {
+#include "looks_portions.inc"
         };
         struct Outfit
         {
@@ -109,6 +120,7 @@ namespace sc3a::creator
             std::string place;   // the row or entry: another one is a move
             std::string label;   // "Hair"
             std::string value;   // "Crew Cut": alone when it changes under the cursor
+            colors::Shade shade; // ... when it is a colour
             std::string detail;  // more of the game's words, behind the rest
             std::string about;   // our description
             bool moved = false;  // ... and it belongs to what the cursor moves over: not a row's present value, for the context key only
@@ -212,18 +224,43 @@ namespace sc3a::creator
             return nullptr;
         }
 
-        // A colour task's colour and numbers: "yellow, 11, 17". The numbers are the palette's column and row.
-        std::string colour(uint32_t task, bool skin)
+        // A colour and its numbers, the palette's column and row: "light yellow, 11, 17".
+        void setColour(View &v, const colors::Shade &shade, bool skin)
+        {
+            v.shade = shade;
+            v.value = colors::named(shade.rgb, skin) + (shade.column == 0 ? "" : ", " + std::to_string(shade.column) + ", " + std::to_string(shade.row));
+        }
+
+        // A colour task's.
+        void colour(uint32_t task, bool skin, View &v)
         {
             if (!guest::isPointer(task))
-                return {};
-            int column = 0, row = 0; // "05,20"
-            std::string numbers;
-            if (std::sscanf(plain(u32(task + 0x5C)).c_str(), "%d,%d", &column, &row) == 2)
-                numbers = std::to_string(column) + ", " + std::to_string(row);
+                return;
             if (u32(task + 0xC8) == 0)
-                return "none"; // nothing worn there to colour
-            return colourName(u32(task + 0xC4), skin) + (numbers.empty() ? "" : ", " + numbers);
+            {
+                v.value = "none"; // nothing worn there to colour
+                return;
+            }
+            int column = 0, row = 0; // "05,20"
+            if (std::sscanf(plain(u32(task + 0x5C)).c_str(), "%d,%d", &column, &row) != 2)
+                column = row = 0;
+            setColour(v, {u32(task + 0xC4), column, row}, skin);
+        }
+
+        // A row of colours has two for some things (a ponytail's hair and its tie). The screen then numbers the row by the one under
+        // the cursor: "Hair 1", "Hair 2". Up and Down go from one to the other before they leave the row.
+        struct Swatch
+        {
+            uint32_t task = 0;
+            std::string label;
+            int which = -1; // 0 or 1 of two, -1 the only one
+        };
+        Swatch swatch(const Row &row)
+        {
+            const uint32_t many = u8(row.task + 0xCC), on = u8(row.task + 0xCD);
+            if (many != 2 || on > 1)
+                return {u32(row.task + 0xC4), row.label};
+            return {u32(row.task + 0xC4 + 4 * on), row.label + " " + std::to_string(on + 1), static_cast<int>(on)};
         }
 
         // ---- Name Entry
@@ -425,6 +462,66 @@ namespace sc3a::creator
             return v.label.empty() ? Result::Wait : Result::Reading;
         }
 
+        // What goes in a place of the body, where its name doesn't tell: "Upper Torso" is over "Mid Torso", not above it.
+        std::string layer(int gender, const std::string &part)
+        {
+            struct Layer
+            {
+                const char *part, *men, *women; // women: nullptr when the same
+            };
+            static constexpr Layer kLayers[] = {
+                {"Mask", "Worn over the eyes: glasses, eye patches and masks.", "Worn over the eyes or face: glasses and masks."},
+                {"Chin", "On the face: beards, moustaches and a scar.", "On the face: face paint and half masks."},
+                {"Lower Torso", "Inner layer of the body, next to the skin: undershirts, chain mail and a tattoo.",
+                 "Inner layer of the body, next to the skin: tops, corsets and body suits."},
+                {"Mid Torso", "Middle layer of the body: shirts, tunics and robes.", "Middle layer of the body: shirts, robes and dresses."},
+                {"Upper Torso", "Outer layer of the body: vests, armor and coats.", nullptr},
+                {"Arms", "Forearms and hands: gloves, bracelets and guards.", "Arms and hands: gloves, bracelets and guards."},
+                {"Neck", "Around the neck: necklaces, scarves and capes.", nullptr},
+                {"Waist", "Around the waist: belts, loincloths and hip armor.", nullptr},
+                {"Lower Legs", "Inner layer of the legs, next to the skin: leggings and chain pants.",
+                 "Inner layer of the legs, next to the skin: underwear, tights and close pants."},
+                {"Upper Legs", "Outer layer of the legs: shorts and pants.", "Outer layer of the legs: skirts, hose and pants."},
+                {"Shins", "Guards around the shins.", nullptr},
+                {"Feet", "Shoes, boots and leg armor.", nullptr},
+            };
+            for (const Layer &l : kLayers)
+                if (part == l.part)
+                    return gender == 1 && l.women != nullptr ? l.women : l.men;
+            return {};
+        }
+
+        // The thing worn in a place, which the Colors page doesn't show: the editor's pointers to the things' records, each beginning
+        // with its number, in the order of kPlaces (docs/GAME.md, "What the editor's character wears").
+        std::string wornNow(const std::string &part)
+        {
+            constexpr uint32_t kWornNow = 0x131A154;
+            static constexpr const char *kPlaces[] = {"Head", "Face", "Hair", "Mask", "Chin", "Lower Torso", "Mid Torso", "Upper Torso", "Arms",
+                                                      "Shoulders", "Neck", "Waist", "Lower Legs", "Upper Legs", "Shins", "Socks", "Feet"};
+            for (uint32_t i = 0; i < std::size(kPlaces); ++i)
+                if (const uint32_t thing = u32(kWornNow + 4 * i); part == kPlaces[i] && guest::isPointer(thing))
+                    for (const PartNumber &p : kPartNumbers)
+                        if (p.number == u16(thing) && part == p.part)
+                            return p.name;
+            return {};
+        }
+
+        // A row of the Colors page, for the context key: what is worn there, what this colour of it is on, and the layer.
+        std::string aboutColour(int gender, const std::string &part, int which)
+        {
+            if (part == "All")
+                return "One color for everything worn, the hair too.";
+            const std::string name = wornNow(part);
+            std::string words = name;
+            if (which >= 0)
+                for (const Portions &p : kPortions)
+                    if (p.gender == gender && part == p.part && name == p.name)
+                        words += std::string(": ") + p.words[which];
+            words += words.empty() ? "" : ".";
+            const std::string where = layer(gender, part);
+            return words + (words.empty() || where.empty() ? "" : " ") + where;
+        }
+
         Result editor(const Tasks &t, const std::vector<Drawn> &drawn, View &v)
         {
             const int gender = u8(t.editor + 0xA4) == 1 ? 1 : 0;
@@ -461,16 +558,30 @@ namespace sc3a::creator
                 v.place += " list " + v.label;
                 v.about = describeFace(gender, number), v.moved = true;
             }
-            else if (t.palette != 0 && u16(t.palette + 0xD8) == 1 && t.row.kind == kColourRow)
+            else if (t.palette != 0 && u8(t.palette + kPaletteOpen) != 0 && t.row.kind == kColourRow)
             {
+                const Swatch s = swatch(t.row);
                 v.label = "Palette";
-                v.place += " palette";
-                v.value = colour(u32(t.row.task + 0xC4), skin);
+                v.place = s.label + " palette";
+                colour(s.task, skin, v);
+                if (t.pageKind == kColours)
+                    v.about = aboutColour(gender, t.row.label, s.which);
             }
             else if (t.row.kind == kPartRow)
-                v.value = plain(u32(t.row.task + 0xC4)), v.about = describe(gender, t.row.label, v.value);
+            {
+                v.value = plain(u32(t.row.task + 0xC4));
+                v.about = layer(gender, t.row.label);
+                if (const std::string words = describe(gender, t.row.label, v.value); !words.empty())
+                    v.about += (v.about.empty() ? "" : " ") + words;
+            }
             else if (t.row.kind == kColourRow)
-                v.value = colour(u32(t.row.task + 0xC4), skin);
+            {
+                const Swatch s = swatch(t.row);
+                v.place = v.label = s.label;
+                colour(s.task, skin, v);
+                if (t.pageKind == kColours)
+                    v.about = aboutColour(gender, t.row.label, s.which);
+            }
             else if (t.row.label == "Face")
             {
                 if (const Drawn *d = drawnAt(drawn, 405.0f, 64.0f, 8.0f, 8.0f))
@@ -501,16 +612,15 @@ namespace sc3a::creator
 
         // ---- Standard Character Color Edit: a menu, then three colours (A, B, C) of a character's costume
 
-        constexpr uint32_t kCostume = 0xC0F000; // the colours, 16 bytes each: hue (radians), saturation, value, 1
+        constexpr uint32_t kCostume = 0xC0F000; // the colours, 16 bytes each: hue (0 to 6, as in the palette's table), saturation, value, 1
         constexpr uint32_t kCostumeColumn = 0xC0F040, kCostumeRow = 0xC0F048; // where they are in the palette, 16 bits each
         constexpr uint32_t kPaletteShut = 0xC0F0DC;                           // 0 while the palette is open
         constexpr uint32_t kResting = 0x707070; // the colour of a row that is not selected; the selected one pulses
 
-        std::string costumeColour(uint32_t n)
+        colors::Shade costumeColour(uint32_t n)
         {
             const uint32_t at = kCostume + 16 * n;
-            return colourName(rgbOf(f32(at) / 1.04719755f, f32(at + 4), f32(at + 8))) + ", " + std::to_string(u16(kCostumeColumn + 2 * n)) +
-                   ", " + std::to_string(u16(kCostumeRow + 2 * n));
+            return {rgbOf(f32(at), f32(at + 4), f32(at + 8)), u16(kCostumeColumn + 2 * n), u16(kCostumeRow + 2 * n)};
         }
 
         Result colourEdit(const std::vector<Drawn> &drawn, View &v)
@@ -575,7 +685,7 @@ namespace sc3a::creator
             v.place = v.label = row->text;
             if (editor && v.label.size() == 1 && v.label[0] >= 'A' && v.label[0] <= 'C')
             {
-                v.value = costumeColour(static_cast<uint32_t>(v.label[0] - 'A'));
+                setColour(v, costumeColour(static_cast<uint32_t>(v.label[0] - 'A')), false);
                 v.about = looks::colored(who, static_cast<size_t>(v.label[0] - 'A'));
                 if (u32(kPaletteShut) == 0)
                     v.place += " palette", v.label = "Palette";
@@ -694,12 +804,97 @@ namespace sc3a::creator
             }
         }
 
+        // A colour taken from our list, until the game has gone to it.
+        struct Taking
+        {
+            int frames = 0; // left to wait
+            uint32_t cursor = 0;
+            uint16_t column = 0, row = 0, from = 0, oldColumn = 0, oldRow = 0; // from: the column before it, where the game's step begins
+            uint32_t rgb = 0;
+        } g_taking;
+        constexpr int kTakeWait = 30;
+
+        // One colour, but for how the game's hue, saturation and value are rounded.
+        bool sameColour(uint32_t a, uint32_t b)
+        {
+            for (int shift = 0; shift < 24; shift += 8)
+                if (std::abs(static_cast<int>(a >> shift & 0xFF) - static_cast<int>(b >> shift & 0xFF)) > 3)
+                    return false;
+            return true;
+        }
+
+        // Whether it is still on its way there. The colour too: one that isn't in the palette can have the numbers already. The palette is open: frame().
+        bool taking(const View &v)
+        {
+            if (g_taking.frames == 0)
+                return false;
+            if (v.shade.column == g_taking.column + 1 && v.shade.row == g_taking.row + 1 && sameColour(v.shade.rgb, g_taking.rgb))
+                return g_taking.frames = 0, false;
+            const uint16_t column = u16(g_taking.cursor), row = u16(g_taking.cursor + 2);
+            const bool waits = column == g_taking.from && row == g_taking.row, there = column == g_taking.column && row == g_taking.row;
+            if (!waits && !there) // the player has moved on already: what is there is read, and is theirs
+                return g_taking.frames = 0, false;
+            if (--g_taking.frames > 0)
+                return true;
+            if (waits) // the press didn't reach the game (the window has lost the focus, say): its cursor is where it shows it again
+            {
+                guest::write(g_taking.cursor, g_taking.oldColumn);
+                guest::write(g_taking.cursor + 2, g_taking.oldRow);
+            }
+            return false;
+        }
+
         // Another screen, or a dialog: where the cursor is is said again after it.
         void leave()
         {
             g_back = true;
             g_agree = g_typedAgree = g_promptAgree = 0;
         }
+    }
+
+    Palette palette(uint32_t scene)
+    {
+        Palette p;
+        if ((scene != kScene && scene != kColourScene) || !guest::usaDisc())
+            return p;
+        const Tasks t = find();
+        if (scene == kColourScene)
+        {
+            const uint32_t own = t.colourEdit != 0 && u32(t.colourEdit + 0x40) == 3 ? u32(t.colourEdit + 0x5C) : 0;
+            const uint32_t table = guest::isPointer(own) ? u32(own + 0x50) : 0;
+            if (!guest::isPointer(table))
+                return p;
+            p.cursor = own + 0x7C, p.width = u16(table + 8), p.height = u16(table + 0xA);
+        }
+        else
+        {
+            if (t.palette == 0 || u8(t.palette + kPaletteOpen) == 0 || t.row.kind != kColourRow)
+                return p;
+            p.cursor = t.palette + 0xEC, p.width = u8(t.palette + 0xF8), p.height = u8(t.palette + 0xF9);
+            p.skin = t.row.label == "Skin";
+        }
+        p.open = p.width == 36 && p.height == 27; // the one palette.inc has
+        return p;
+    }
+
+    void back() { leave(); }
+
+    bool take(uint32_t scene, int column, int row, uint32_t rgb)
+    {
+        leave();
+        const Palette p = palette(scene);
+        if (!p.open || column < 1 || column > p.width || row < 1 || row > p.height)
+            return false;
+        Taking t;
+        t.frames = kTakeWait, t.cursor = p.cursor, t.oldColumn = u16(p.cursor), t.oldRow = u16(p.cursor + 2);
+        t.column = static_cast<uint16_t>(column - 1), t.row = static_cast<uint16_t>(row - 1), t.rgb = rgb;
+        if (t.column == t.oldColumn && t.row == t.oldRow && sameColour(g_now.shade.rgb, rgb))
+            return false;
+        t.from = static_cast<uint16_t>((t.column + p.width - 1) % p.width); // (it goes round)
+        g_taking = t;
+        guest::write(p.cursor, t.from);
+        guest::write(p.cursor + 2, t.row);
+        return true;
     }
 
     std::string about(bool &wait)
@@ -737,8 +932,13 @@ namespace sc3a::creator
             g_fresh = true;
             g_saidGauges[0].clear(), g_saidGauges[1].clear();
             g_waiting = 0;
+            g_taking = {};
             return Result::Off;
         }
+        // The palette has gone before the game took the step (cancelled, or a save state loaded): its memory may be something else's by now.
+        if (g_taking.frames != 0)
+            if (const Palette p = palette(scene); !p.open || p.cursor != g_taking.cursor)
+                g_taking = {};
         const Tasks t = find();
         // L3 hides the menu, and the screen goes quiet: say so, and when it is back, read it again.
         const bool hide = scene == kColourScene ? t.colourEdit != 0 && u32(t.colourEdit + 0x40) == 5 : u32(kMenuHidden) != 0;
@@ -784,7 +984,8 @@ namespace sc3a::creator
             r = Result::Off; // it isn't coming: the general rules, rather than silence
         if (r == Result::Reading)
         {
-            speak(v, say);
+            if (!taking(v))
+                speak(v, say);
             g_now = v;
             g_reading = true;
         }
@@ -844,7 +1045,7 @@ namespace sc3a::creator
             if (!std::isfinite(h) || std::fabs(h) > 100.0f || !std::isfinite(s) || !std::isfinite(v) ||
                 (h == 3.0f && s == 0.7f && v == 0.85f))
                 return {};
-            return colourName(rgbOf(h, s, v), skin);
+            return colors::brief(rgbOf(h, s, v), skin);
         }
 
         std::string capital(std::string s)
@@ -894,20 +1095,26 @@ namespace sc3a::creator
                     full(i, worn[i]->name);
                     break;
                 }
-            std::vector<std::pair<std::string, std::vector<std::string>>> colours;
+            struct Group
+            {
+                std::string colour;
+                std::vector<std::string> names;
+            };
+            std::vector<Group> colours; // the things of each together
             for (size_t i = 0; i < std::size(kWorn); ++i)
             {
                 if (worn[i] == nullptr || kWorn[i].colour == 0)
                     continue;
                 const std::string colour = recordColour(name - kWorn[i].colour);
-                auto c = std::find_if(colours.begin(), colours.end(), [&](const auto &e) { return e.first == colour; });
+                auto c = std::find_if(colours.begin(), colours.end(), [&](const Group &g) { return g.colour == colour; });
                 if (c == colours.end())
-                    c = colours.insert(colours.end(), {colour, {}});
-                c->second.push_back(worn[i]->name);
+                    c = colours.insert(c, {colour, {}});
+                c->names.push_back(worn[i]->name);
             }
-            for (const auto &[colour, names] : colours)
+            for (const Group &g : colours)
             {
-                out += colour.empty() ? " Also: " : " In " + colour + ": ";
+                const std::vector<std::string> &names = g.names;
+                out += g.colour.empty() ? " Also: " : " In " + g.colour + ": ";
                 for (size_t i = 0; i < names.size(); ++i)
                     out += (i == 0 ? "" : i + 1 == names.size() ? " and " : ", ") + names[i];
                 out += ".";
@@ -930,86 +1137,5 @@ namespace sc3a::creator
             return {};
         const uint32_t name = kCardList[card] + (static_cast<uint32_t>(number) - 1) * kRecord;
         return guest::text(name, 13) == who ? describeRecord(name) : std::string();
-    }
-
-    std::string colourName(uint32_t rgb, bool skin)
-    {
-        float r = static_cast<float>(rgb & 0xFF) / 255.0f, g = static_cast<float>((rgb >> 8) & 0xFF) / 255.0f,
-              b = static_cast<float>((rgb >> 16) & 0xFF) / 255.0f;
-        if (skin)
-        {
-            // Measured on screenshots of 30 skin colours (2026-12-12): what the body shows, white at 0.64.
-            const float R = 0.416f * r - 0.043f * g + 0.042f * b + 0.192f, G = 0.104f * r + 0.223f * g + 0.046f * b + 0.233f,
-                        B = 0.095f * r - 0.046f * g + 0.302f * b + 0.242f;
-            r = std::min(1.0f, R / 0.64f), g = std::min(1.0f, G / 0.64f), b = std::min(1.0f, B / 0.64f);
-        }
-        const float high = std::max({r, g, b}), low = std::min({r, g, b}), chroma = high - low;
-        const float light = (high + low) / 2.0f;
-        float hue = 0.0f;
-        if (chroma > 0.0f)
-            hue = high == r   ? std::fmod((g - b) / chroma + 6.0f, 6.0f)
-                  : high == g ? (b - r) / chroma + 2.0f
-                              : (r - g) / chroma + 4.0f;
-        hue *= 60.0f;
-        if (skin && (chroma < 0.06f || hue <= 50.0f || hue >= 345.0f))
-        {
-            const char *tone = light > 0.92f   ? "white"
-                               : light > 0.84f ? "very pale"
-                               : light > 0.74f ? "fair"
-                               : light > 0.66f ? "light tan"
-                               : light > 0.58f ? "tan"
-                               : light > 0.52f ? "brown"
-                               : light > 0.47f ? "dark brown"
-                                               : "very dark brown";
-            if (chroma < 0.06f)
-                return light > 0.92f ? "white" : light > 0.75f ? "light gray" : light > 0.55f ? "gray" : "dark gray";
-            if (chroma <= 0.34f)
-                return tone;
-            return light > 0.74f ? "rosy" : light > 0.66f ? "light reddish tan" : std::string("reddish ") + tone;
-        }
-        if (chroma < 0.07f || (light > 0.94f && chroma < 0.12f))
-            return light > 0.93f   ? "white"
-                   : light > 0.72f ? "light gray"
-                   : light > 0.42f ? "gray"
-                   : light > 0.14f ? "dark gray"
-                                   : "black";
-        const bool dark = high < 0.62f, pastel = low > 0.62f, washed = chroma / high < 0.45f;
-        // Orange and yellow have other names when dark or washed out.
-        if (hue >= 12.0f && hue < 48.0f && (high < 0.72f || (washed && high < 0.85f)))
-            return high < 0.32f ? "very dark brown" : high < 0.5f ? "dark brown" : washed && high >= 0.6f ? "beige" : "brown";
-        if (hue >= 48.0f && hue < 75.0f && high < 0.72f)
-            return high < 0.4f ? "dark olive" : "olive";
-        const char *name = hue < 12.0f || hue >= 348.0f ? "red"
-                           : hue < 22.0f                ? "red orange"
-                           : hue < 38.0f                ? "orange"
-                           : hue < 48.0f                ? "golden yellow"
-                           : hue < 66.0f                ? "yellow"
-                           : hue < 90.0f                ? "yellow green"
-                           : hue < 145.0f               ? "green"
-                           : hue < 170.0f               ? "sea green"
-                           : hue < 190.0f               ? "cyan"
-                           : hue < 212.0f               ? "sky blue"
-                           : hue < 245.0f               ? "blue"
-                           : hue < 268.0f               ? "violet"
-                           : hue < 292.0f               ? "purple"
-                           : hue < 322.0f               ? "magenta"
-                                                        : "pink";
-        std::string out = name;
-        if (out == "red" && low > 0.45f)
-            out = "pink";
-        if (hue >= 12.0f && hue < 38.0f && pastel)
-            out = "peach";
-        if (hue >= 38.0f && hue < 66.0f && pastel)
-            return low > 0.84f ? "ivory" : "cream";
-        if (out == "pink" && dark)
-            out = hue >= 322.0f && hue < 348.0f ? "wine red" : "red";
-        if (dark && hue >= 170.0f && hue < 208.0f)
-            out = "teal";
-        if (out == "sky blue" && dark)
-            out = "blue";
-        const bool ownDark = out == "teal" || out == "wine red"; // dark already
-        const char *shade = low > 0.82f ? "very pale " : pastel ? "pale " : high < 0.3f ? "very dark " : dark ? (ownDark ? "" : "dark ")
-                            : low > 0.35f ? "light " : "";
-        return std::string(shade) + (washed && !pastel && low <= 0.35f ? "muted " : "") + out;
     }
 }

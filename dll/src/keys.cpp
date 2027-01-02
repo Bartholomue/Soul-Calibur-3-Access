@@ -13,7 +13,7 @@ namespace sc3a::keys
             uint32_t raw = 0;     // what is pressed on the PC
             uint32_t trapped = 0; // kept from the game until released
             bool sticks[2] = {false, false}; // the same of the right and left stick
-            // The context key, and L3 on Chronicles' map, while they are down.
+            // The context key, and L3 on Chronicles' map or in a palette, while they are down.
             struct Down
             {
                 bool on = false, inMenu = false; // pressed with the menu open: a press belongs to the side of the menu it began on
@@ -23,6 +23,7 @@ namespace sc3a::keys
             bool select = false;
             uint32_t selectSince = 0;
             uint32_t sent = 0, sentUntil = 0; // our own short press
+            uint32_t aloneUntil = 0; // until then the player's own arrows wait: send()
             uint32_t late = 0, owed = 0; // pressed while the map is held, for the game to get after it: still down, and let go of already
         };
 
@@ -30,10 +31,13 @@ namespace sc3a::keys
         Player g_players[kPlayers];
         uint32_t g_tick = 0;
         bool g_open = false, g_fighting = false, g_prompt = false;
+        bool g_list = false; // what is open is the list of colours
         int g_owner = 0; // who opened the menu: only their buttons work it
         bool g_context = false; // the context key is ours though g_fighting
         bool g_match = false;
         bool g_map = false; // L3 is ours: Chronicles' map
+        bool g_shop = false; // and in the Shop
+        bool g_palette = false; // and in an open palette
         bool g_hold = false, g_letGo = false; // hold(), letGo()
         std::vector<Event> g_events;
 
@@ -43,15 +47,15 @@ namespace sc3a::keys
                                             SC3A_PAD_L1,    SC3A_PAD_L2,     SC3A_PAD_R1,    SC3A_PAD_R2};
         constexpr uint8_t kRest = 0x80;
 
-        void tell(What what, int player, int side = 0) { g_events.push_back({what, player, side}); }
+        void tell(What what, int player, int side = 0) { g_events.push_back({what, player, side, g_open && g_list}); }
 
         // What is held as the menu closes, or the stick pushed, is not the game's until it has been let go.
         void close(What why, int player)
         {
-            g_open = false;
+            tell(why, player);
+            g_open = g_list = false;
             for (Player &p : g_players)
                 p.trapped |= p.raw, p.sticks[0] = p.sticks[1] = true, p.select = false;
-            tell(why, player);
         }
 
         // Whether the context key is ours now, with the menu closed.
@@ -84,13 +88,19 @@ namespace sc3a::keys
                         tell(What::Health, player, side);
                         return;
                     }
+            if (button == kGoldButton && !g_open && g_shop)
+            {
+                p.trapped |= button;
+                tell(What::Gold, player);
+                return;
+            }
             if (button == kContextButton && (g_open ? owner : contextOurs()))
             {
                 p.context = {true, g_open, g_tick};
                 p.trapped |= button;
                 return;
             }
-            if (button == kPositionButton && !g_open && g_map)
+            if (button == kPositionButton && !g_open && (g_map || g_palette))
             {
                 p.position = {true, false, g_tick};
                 p.trapped |= button;
@@ -103,6 +113,13 @@ namespace sc3a::keys
             p.trapped |= button;
             if (!owner)
                 return;
+            if (g_list)
+            {
+                if (button == SC3A_PAD_CROSS || button == SC3A_PAD_CIRCLE)
+                    return close(What::Take, player);
+                if (button == SC3A_PAD_SQUARE || button == SC3A_PAD_TRIANGLE)
+                    return close(What::Close, player);
+            }
             switch (button)
             {
             case SC3A_PAD_UP: tell(What::Up, player); break;
@@ -137,10 +154,16 @@ namespace sc3a::keys
                 return;
             if (g_open)
                 tell(What::Describe, player);
-            else if (context ? !contextOurs() : !g_map)
+            else if (context ? !contextOurs() : !g_map && !g_palette)
                 return; // pressed before the fight began, or before something opened over the map: neither ours any more nor the game's
             else if (g_tick - was.since >= kHold)
                 p.sent = button, p.sentUntil = g_tick + kPassthrough + 1; // (+1: this frame's read may be over)
+            else if (!context && g_palette)
+            {
+                g_open = g_list = true;
+                g_owner = player;
+                tell(What::Colors, player);
+            }
             else
                 tell(context ? What::Context : What::Position, player);
         }
@@ -175,7 +198,11 @@ namespace sc3a::keys
                 *sticks[s][0] = *sticks[s][1] = kRest;
         }
         const uint32_t sent = p.sent != 0 && static_cast<int32_t>(p.sentUntil - g_tick) > 0 ? p.sent : 0;
-        pad.buttons = g_open ? 0 : (pad.buttons & ~p.trapped) | sent;
+        constexpr uint32_t kArrows = SC3A_PAD_UP | SC3A_PAD_DOWN | SC3A_PAD_LEFT | SC3A_PAD_RIGHT;
+        const uint32_t waiting = sent != 0 && static_cast<int32_t>(p.aloneUntil - g_tick) > 0 ? kArrows : 0; // (still down afterwards, the game sees it pressed then)
+        if (waiting != 0) // the left stick too: the keyboard's arrows push it, and the creator's palette obeys it
+            pad.lx = pad.ly = kRest;
+        pad.buttons = g_open ? 0 : (pad.buttons & ~p.trapped & ~waiting) | sent;
         for (int i = 0; i < 12; ++i)
             if ((pad.buttons & kPressure[i]) == 0)
                 pad.pressure[i] = 0;
@@ -183,7 +210,7 @@ namespace sc3a::keys
                 pad.pressure[i] = 0xFF;
     }
 
-    void frame(bool fighting, bool context, bool match, bool prompt, bool map)
+    void frame(bool fighting, bool context, bool match, bool prompt, bool map, bool shop, bool palette)
     {
         std::lock_guard<std::mutex> lock(g_mutex);
         ++g_tick;
@@ -191,8 +218,10 @@ namespace sc3a::keys
         g_context = context;
         g_match = match;
         g_map = map;
-        if (g_open && prompt && !g_prompt)
-            close(What::Cut, g_owner); // the prompt wants its buttons now, and the player didn't choose it
+        g_shop = shop;
+        g_palette = palette;
+        if (g_open && ((prompt && !g_prompt) || (g_list && !palette)))
+            close(What::Cut, g_owner); // the prompt wants its buttons now, and the player didn't choose it; or a save state was loaded over the palette
         g_prompt = prompt;
         for (int player = 0; player < kPlayers; ++player)
         {
@@ -204,6 +233,13 @@ namespace sc3a::keys
             g_owner = player;
             tell(What::Open, player);
         }
+    }
+
+    void send(uint32_t button)
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        for (Player &p : g_players)
+            p.sent = button, p.sentUntil = p.aloneUntil = g_tick + kPassthrough + 1;
     }
 
     void hold(bool on)
@@ -247,7 +283,7 @@ namespace sc3a::keys
         std::lock_guard<std::mutex> lock(g_mutex);
         for (Player &p : g_players)
             p = {};
-        g_open = g_fighting = g_prompt = g_context = g_match = g_map = g_hold = g_letGo = false;
+        g_open = g_fighting = g_prompt = g_context = g_match = g_map = g_shop = g_palette = g_list = g_hold = g_letGo = false;
         g_owner = 0;
         g_events.clear();
     }

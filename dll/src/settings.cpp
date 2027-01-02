@@ -42,6 +42,7 @@ namespace sc3a::settings
             {"verbosity", "health_report", "brief", "verbose", 0, 1, 1},
             {"verbosity", "quick_time_handicap", nullptr, nullptr, 0, kQuickTimeMost, kQuickTimeDefault, "quick_time_buffer"},
             {"verbosity", "unit_speech_delay", nullptr, nullptr, 0, kSpeechDelayMost, 0},
+            {"verbosity", "sale_status_first", "off", "on", 0, 1, 0},
             {"sound_effects", "ui_sounds", "off", "on", 0, 1, 1},
             {"sound_effects", "ambience", nullptr, nullptr, 0, kVolumeMost, kVolumeDefault},
             {"sound_effects", "my_side", "player_1", "player_2", 0, 1, 0},
